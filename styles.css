@@ -97,7 +97,9 @@ select.sort{border:1.5px solid var(--line);border-radius:999px;padding:0 16px;mi
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;
   transition:transform .15s ease,box-shadow .15s ease}
 .card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(22,48,31,.12)}
-.card-img{aspect-ratio:4/3;background:var(--mint2);position:relative;overflow:hidden}
+.card-img{aspect-ratio:4/3;background:var(--mint2);position:relative;overflow:hidden;cursor:pointer}
+.card-img:hover img{transform:scale(1.03)}
+.card-img img{transition:transform .25s ease}
 .card-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .card-img .fallback,.pv-img .fallback{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--serif);
   font-size:64px;color:var(--leaf-dark);background:
@@ -120,8 +122,21 @@ select.sort{border:1.5px solid var(--line);border-radius:999px;padding:0 16px;mi
 .mrp{color:var(--muted);text-decoration:line-through;font-size:15px}
 .stock-note{font-size:13px;font-weight:700}
 .stock-note.low{color:var(--clay)} .stock-note.out{color:var(--danger)} .stock-note.ok{color:var(--ok)}
-.card-actions{display:flex;gap:9px;margin-top:10px}
-.card-actions .btn{flex:1}
+.card-actions{display:flex;gap:8px;margin-top:10px}
+.card-actions .btn{flex:1 1 78px}
+/* In-cart stepper that replaces "Add to cart" once qty >= 1 */
+.qtycard{display:inline-flex;align-items:center;justify-content:space-between;flex:1.35 1 126px;background:var(--ink);
+  border-radius:999px;padding:4px;min-height:42px;min-width:126px}
+.qtycard button{width:36px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--ink);
+  font-size:17px;font-weight:800;flex:none;line-height:1}
+.qtycard button:active{transform:scale(.92)}
+.qtycard button:disabled{opacity:.4;cursor:not-allowed}
+.qtycard output{color:#fff;font-weight:800;font-size:15px;white-space:nowrap;padding:0 4px}
+.qtycard output .inc{font-weight:600;font-size:12px;color:#a9c3ab}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.pop{display:inline-block;animation:pop .25s ease}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+.cartcount.bump{animation:bump .3s ease}
 .empty{border:2px dashed var(--line);border-radius:var(--radius);padding:44px 24px;text-align:center;color:var(--muted);background:#fff}
 .empty b{color:var(--ink);font-family:var(--serif);font-size:21px;display:block;margin-bottom:6px}
 
@@ -269,5 +284,5 @@ form .frow{display:grid;grid-template-columns:1fr 1fr;gap:13px}
   .modal-pad,.pv-body{padding:22px 18px}
 }
 @media (prefers-reduced-motion:reduce){
-  *{transition:none !important;scroll-behavior:auto !important}
+  *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
 }

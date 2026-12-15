@@ -60,6 +60,10 @@
     return fb;
   }
 
+  function qtyInCart(id) {
+    var l = cart.find(function (x) { return x.id === id; });
+    return l ? l.qty : 0;
+  }
   function renderCats() {
     $("catChips").innerHTML = cats().map(function (c) {
       return '<button type="button" class="chip" data-cat="' + esc(c) + '" aria-pressed="' + (c === activeCat) + '">' + esc(c) + "</button>";
@@ -74,8 +78,18 @@
     $("productGrid").innerHTML = list.map(function (p) {
       var off = p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0;
       var out = p.stock <= 0;
+      var inCart = qtyInCart(p.id);
+      var stepper = inCart > 0
+        ? '<span class="qtycard" role="group" aria-label="' + esc(p.name) + ' quantity in cart">' +
+            '<button type="button" data-dec="' + esc(p.id) + '" aria-label="Remove one ' + esc(p.name) + ' from cart">\u2212</button>' +
+            '<output class="pop" aria-label="' + inCart + ' in cart">' + inCart + ' <span class="inc">in cart</span></output>' +
+            '<button type="button" data-inc="' + esc(p.id) + '" aria-label="Add one more ' + esc(p.name) + ' to cart"' + (inCart >= p.stock ? ' disabled title="Only ' + p.stock + ' in stock"' : "") + ">+</button></span>"
+        : "";
+      var addBtn = out
+        ? '<button type="button" class="btn btn-primary btn-sm" disabled>Out of stock</button>'
+        : (inCart > 0 ? stepper : '<button type="button" class="btn btn-primary btn-sm" data-add="' + esc(p.id) + '">Add to cart</button>');
       return '<article class="card">' +
-        '<div class="card-img">' + imgHtml(p) +
+        '<div class="card-img" data-view="' + esc(p.id) + '" title="View details">' + imgHtml(p) +
           (p.badge ? '<span class="' + badgeClass(p.badge) + '">' + esc(p.badge) + "</span>" : "") +
           (off ? '<span class="off">' + off + "% off</span>" : "") +
         "</div>" +
@@ -87,16 +101,27 @@
           '<div class="price-row"><span class="price">' + money(p.price) + "</span>" +
             (p.mrp && p.mrp > p.price ? '<span class="mrp">' + money(p.mrp) + "</span>" : "") + "</div>" +
           stockNote(p) +
-          '<div class="card-actions">' +
-            '<button type="button" class="btn btn-primary btn-sm" data-add="' + esc(p.id) + '"' + (out ? " disabled" : "") + ">" + (out ? "Out of stock" : "Add to cart") + "</button>" +
+          '<div class="card-actions">' + addBtn +
             '<button type="button" class="btn btn-ghost btn-sm" data-view="' + esc(p.id) + '">Details</button>' +
           "</div>" +
         "</div></article>";
     }).join("");
-    document.querySelectorAll("[data-add]").forEach(function (b) {
-      b.addEventListener("click", function () { addToCart(b.getAttribute("data-add"), 1); });
+    var grid = $("productGrid");
+    function focusCard(id, dir) {
+      var sel = dir > 0 ? '[data-inc="' + id + '"]' : (qtyInCart(id) > 0 ? '[data-dec="' + id + '"]' : '[data-add="' + id + '"]');
+      var el = grid.querySelector(sel);
+      if (el) el.focus({ preventScroll: true });
+    }
+    grid.querySelectorAll("[data-add]").forEach(function (b) {
+      b.addEventListener("click", function () { var id = b.getAttribute("data-add"); addToCart(id, 1); focusCard(id, 1); });
     });
-    document.querySelectorAll("[data-view]").forEach(function (b) {
+    grid.querySelectorAll("[data-inc]").forEach(function (b) {
+      b.addEventListener("click", function () { var id = b.getAttribute("data-inc"); setQty(id, qtyInCart(id) + 1); focusCard(id, 1); });
+    });
+    grid.querySelectorAll("[data-dec]").forEach(function (b) {
+      b.addEventListener("click", function () { var id = b.getAttribute("data-dec"); setQty(id, qtyInCart(id) - 1); focusCard(id, -1); });
+    });
+    grid.querySelectorAll("[data-view]").forEach(function (b) {
       b.addEventListener("click", function () { openProduct(b.getAttribute("data-view")); });
     });
   }
@@ -106,23 +131,25 @@
     var line = cart.find(function (l) { return l.id === id; });
     var cur = line ? line.qty : 0;
     var next = Math.min(cur + (qty || 1), p.stock);
-    if (next === cur && line) { toast("That\u2019s all the stock we have for " + p.name + "."); return; }
+    if (next === cur && line) { toast("That\u2019s all the stock we have for " + p.name + " (" + p.stock + ")."); return; }
     if (line) line.qty = next; else cart.push({ id: id, qty: next });
-    S.saveCart(cart); renderCart();
-    toast(p.name + " added to cart \u2014 " + money(S.cartTotals(data, cart).total));
+    S.saveCart(cart); renderCart(); renderProducts();
+    toast(next + " \u00d7 " + p.name + " in cart \u2014 total " + money(S.cartTotals(data, cart).total));
   }
   function setQty(id, qty) {
     var p = S.productById(data, id);
     if (!p) return;
     if (qty <= 0) cart = cart.filter(function (l) { return l.id !== id; });
     else cart = cart.map(function (l) { return l.id === id ? { id: id, qty: Math.min(qty, p.stock || qty) } : l; });
-    S.saveCart(cart); renderCart();
+    S.saveCart(cart); renderCart(); renderProducts(); refreshPv();
   }
 
   /* -------- Cart drawer -------- */
   function renderCart() {
     var t = S.cartTotals(data, cart);
-    $("cartCount").textContent = t.count;
+    var cc = $("cartCount");
+    cc.textContent = t.count;
+    cc.classList.remove("bump"); void cc.offsetWidth; cc.classList.add("bump");
     if (!t.lines.length) {
       $("cartBody").innerHTML = '<div class="drawer-empty"><span class="big" aria-hidden="true">&#128722;</span><b style="font-family:var(--serif);font-size:20px;color:var(--ink)">Your cart is empty</b><br>Add a soap, cream or shampoo to get started.</div>';
       $("cartFoot").innerHTML = '<button type="button" class="btn btn-primary" style="width:100%" id="keepShopping">Continue shopping</button>';
@@ -140,9 +167,10 @@
         var thumb = p.image
           ? '<img class="cline-thumb" src="' + esc(S.resolveImg(p.image)) + '" alt="" onerror="this.outerHTML=\'<span class=cline-thumb-fb>A</span>\'">'
           : '<span class="cline-thumb-fb">' + esc((p.name || "A").charAt(0)) + "</span>";
+          var disAttr = l.qty >= p.stock ? ' disabled title="Only ' + p.stock + ' in stock"' : "";
         return '<div class="cline">' + thumb +
           '<div class="cline-info"><b>' + esc(p.name) + '</b><span>' + esc(p.unit || "") + " · " + money(p.price) + " each</span>" +
-          '<div class="qty"><button type="button" data-dec="' + esc(p.id) + '" aria-label="Decrease quantity">\u2212</button><output aria-label="Quantity">' + l.qty + '</output><button type="button" data-inc="' + esc(p.id) + '" aria-label="Increase quantity">+</button></div></div>' +
+          '<div class="qty"><button type="button" data-dec="' + esc(p.id) + '" aria-label="Remove one ' + esc(p.name) + '">\u2212</button><output class="pop" aria-label="' + l.qty + ' in cart">' + l.qty + '</output><button type="button" data-inc="' + esc(p.id) + '" aria-label="Add one more ' + esc(p.name) + '"' + disAttr + '>+</button></div></div>' +
           '<div class="cline-right"><b>' + money(l.lineTotal) + '</b><button type="button" class="remove" data-remove="' + esc(p.id) + '">Remove</button></div></div>';
       }).join("");
     $("cartFoot").innerHTML =
@@ -152,9 +180,10 @@
       '<div class="totrow grand"><span>Total to pay</span><span>' + money(t.total) + "</span></div>" +
       '<button type="button" class="btn btn-clay" style="width:100%;margin-top:12px" id="gotoCheckout">Checkout \u2014 ' + money(t.total) + "</button>" +
       '<p class="note-sm" style="margin-top:9px">You\u2019ll add your delivery details next, then pay the exact amount by UPI.</p>';
-    document.querySelectorAll("[data-inc]").forEach(function (b) { b.addEventListener("click", function () { var l = cart.find(function (x) { return x.id === b.getAttribute("data-inc"); }); setQty(b.getAttribute("data-inc"), (l ? l.qty : 0) + 1); }); });
-    document.querySelectorAll("[data-dec]").forEach(function (b) { b.addEventListener("click", function () { var l = cart.find(function (x) { return x.id === b.getAttribute("data-dec"); }); setQty(b.getAttribute("data-dec"), (l ? l.qty : 1) - 1); }); });
-    document.querySelectorAll("[data-remove]").forEach(function (b) { b.addEventListener("click", function () { setQty(b.getAttribute("data-remove"), 0); }); });
+    var body = $("cartBody");
+    body.querySelectorAll("[data-inc]").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-inc"); setQty(id, qtyInCart(id) + 1); }); });
+    body.querySelectorAll("[data-dec]").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-dec"); setQty(id, qtyInCart(id) - 1); }); });
+    body.querySelectorAll("[data-remove]").forEach(function (b) { b.addEventListener("click", function () { setQty(b.getAttribute("data-remove"), 0); }); });
     $("gotoCheckout").addEventListener("click", function () { closeCart(); openCheckoutDetails(); });
   }
   function openCart() { $("cartDrawer").hidden = false; requestAnimationFrame(function () { $("cartDrawer").classList.add("show"); $("scrim").classList.add("show"); }); }
@@ -176,15 +205,37 @@
       (p.ingredients ? '<div class="ing"><b>Ingredients</b>' + esc(p.ingredients) + "</div>" : "") +
       stockNote(p) +
       '<div style="display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap">' +
-      '<span class="qty"><button type="button" id="pvDec" aria-label="Decrease quantity">\u2212</button><output id="pvQtyOut">1</output><button type="button" id="pvInc" aria-label="Increase quantity">+</button></span>' +
-      '<button type="button" class="btn btn-primary" id="pvAdd"' + (p.stock <= 0 ? " disabled" : "") + ">" + (p.stock <= 0 ? "Out of stock" : "Add to cart \u2014 " + money(p.price)) + "</button></div>" +
-      '<p class="note-sm" style="text-align:left;margin-top:12px">Shipping ' + (data.settings.shippingFee ? money(data.settings.shippingFee) : "") + ", free over " + money(data.settings.freeShippingOver || 0) + ". Exact total shown in cart.</p></div>";
+      '<span class="qty"><button type="button" id="pvDec" aria-label="Add one fewer">\u2212</button><output id="pvQtyOut" class="pop" aria-label="Quantity to add">1</output><button type="button" id="pvInc" aria-label="Add one more">+</button></span>' +
+      '<button type="button" class="btn btn-primary" id="pvAdd">Add to cart</button></div>' +
+      '<p id="pvInCart" class="stock-note ok" style="margin-top:10px"></p>' +
+      '<p class="note-sm" style="text-align:left;margin-top:10px">Shipping ' + (data.settings.shippingFee ? money(data.settings.shippingFee) : "") + ", free over " + money(data.settings.freeShippingOver || 0) + ". Exact total shown in cart.</p></div>";
     $("productModal").classList.add("show");
-    $("pvDec").addEventListener("click", function () { pvQty = Math.max(1, pvQty - 1); $("pvQtyOut").textContent = pvQty; });
-    $("pvInc").addEventListener("click", function () { pvQty = Math.min(p.stock || 1, pvQty + 1); $("pvQtyOut").textContent = pvQty; });
+    refreshPv();
+    $("pvDec").addEventListener("click", function () { pvQty = Math.max(1, pvQty - 1); refreshPv(); });
+    $("pvInc").addEventListener("click", function () { pvQty = pvQty + 1; refreshPv(); });
     $("pvAdd").addEventListener("click", function () { addToCart(pvId, pvQty); closeProduct(); openCart(); });
   }
   function closeProduct() { $("productModal").classList.remove("show"); }
+  /* Keeps the popup's quantity/button in sync with the cart (also called by setQty). */
+  function refreshPv() {
+    if (!pvId || !$("pvQtyOut") || !$("pvAdd")) return;
+    var p = S.productById(data, pvId); if (!p) return;
+    var inCart = qtyInCart(pvId);
+    var room = Math.max(0, p.stock - inCart);
+    pvQty = Math.max(1, Math.min(pvQty, Math.max(1, room)));
+    $("pvQtyOut").textContent = pvQty;
+    if ($("pvInc")) $("pvInc").disabled = pvQty >= room;
+    if ($("pvDec")) $("pvDec").disabled = pvQty <= 1 || room <= 0;
+    var btn = $("pvAdd");
+    if (p.stock <= 0) { btn.disabled = true; btn.textContent = "Out of stock"; }
+    else if (room <= 0) { btn.disabled = true; btn.textContent = "All " + p.stock + " in your cart \u2713"; }
+    else { btn.disabled = false; btn.textContent = "Add " + pvQty + " to cart \u2014 " + money(p.price * pvQty); }
+    var note = $("pvInCart");
+    if (note) {
+      note.textContent = inCart > 0 ? inCart + " already in your cart" + (room > 0 ? " \u00b7 " + room + " more available" : "") : "";
+      note.style.display = inCart > 0 ? "block" : "none";
+    }
+  }
 
   /* -------- Checkout -------- */
   function summaryHtml(t) {
