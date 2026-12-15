@@ -1,0 +1,351 @@
+/* Aura Tula storefront */
+(function () {
+  "use strict";
+  var S = window.AuraStore;
+  var data = S.loadData();
+  var cart = S.loadCart();
+  var activeCat = "All";
+  var pendingOrder = null;
+  var pvQty = 1, pvId = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+  function money(n) { return S.inr(n); }
+  function cats() {
+    var seen = [], all = ["All"];
+    data.products.filter(function (p) { return p.active !== false; }).forEach(function (p) {
+      if (p.category && all.indexOf(p.category) < 0) all.push(p.category);
+    });
+    return all;
+  }
+  function visible() {
+    var q = ($("search").value || "").toLowerCase().trim();
+    var list = data.products.filter(function (p) {
+      if (p.active === false) return false;
+      if (activeCat !== "All" && p.category !== activeCat) return false;
+      if (q && (p.name + " " + p.category + " " + (p.short || "")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var sort = $("sort").value;
+    if (sort === "price-asc") list.sort(function (a, b) { return a.price - b.price; });
+    if (sort === "price-desc") list.sort(function (a, b) { return b.price - a.price; });
+    if (sort === "name") list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (sort === "discount") list.sort(function (a, b) {
+      return ((b.mrp || b.price) - b.price) / (b.mrp || b.price) - ((a.mrp || a.price) - a.price) / (a.mrp || a.price);
+    });
+    return list;
+  }
+  function badgeClass(b) {
+    var k = String(b || "").toLowerCase();
+    if (k.indexOf("new") >= 0) return "badge new";
+    if (k.indexOf("premium") >= 0) return "badge premium";
+    return "badge";
+  }
+  function stockNote(p) {
+    if (p.stock <= 0) return '<p class="stock-note out">Out of stock</p>';
+    if (p.stock <= 5) return '<p class="stock-note low">Only ' + p.stock + ' left in stock</p>';
+    return '<p class="stock-note ok">In stock</p>';
+  }
+  function imgHtml(p, cls) {
+    var fb = '<div class="fallback" aria-hidden="true">' + esc((p.name || "A").charAt(0)) + "</div>";
+    if (p.image) return fb + '<img class="' + (cls || "") + '" src="' + esc(S.resolveImg(p.image)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.style.display=\'none\'">';
+    return fb;
+  }
+
+  function renderCats() {
+    $("catChips").innerHTML = cats().map(function (c) {
+      return '<button type="button" class="chip" data-cat="' + esc(c) + '" aria-pressed="' + (c === activeCat) + '">' + esc(c) + "</button>";
+    }).join("");
+    document.querySelectorAll("[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () { activeCat = b.getAttribute("data-cat"); renderCats(); renderProducts(); });
+    });
+  }
+  function renderProducts() {
+    var list = visible();
+    $("shopEmpty").hidden = list.length > 0;
+    $("productGrid").innerHTML = list.map(function (p) {
+      var off = p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+      var out = p.stock <= 0;
+      return '<article class="card">' +
+        '<div class="card-img">' + imgHtml(p) +
+          (p.badge ? '<span class="' + badgeClass(p.badge) + '">' + esc(p.badge) + "</span>" : "") +
+          (off ? '<span class="off">' + off + "% off</span>" : "") +
+        "</div>" +
+        '<div class="card-body">' +
+          '<span class="card-cat">' + esc(p.category || "") + "</span>" +
+          "<h3>" + esc(p.name) + "</h3>" +
+          '<p class="short">' + esc(p.short || "") + "</p>" +
+          '<span class="unit">' + esc(p.unit || "") + " · Free shipping over " + money(data.settings.freeShippingOver || 0) + "</span>" +
+          '<div class="price-row"><span class="price">' + money(p.price) + "</span>" +
+            (p.mrp && p.mrp > p.price ? '<span class="mrp">' + money(p.mrp) + "</span>" : "") + "</div>" +
+          stockNote(p) +
+          '<div class="card-actions">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-add="' + esc(p.id) + '"' + (out ? " disabled" : "") + ">" + (out ? "Out of stock" : "Add to cart") + "</button>" +
+            '<button type="button" class="btn btn-ghost btn-sm" data-view="' + esc(p.id) + '">Details</button>' +
+          "</div>" +
+        "</div></article>";
+    }).join("");
+    document.querySelectorAll("[data-add]").forEach(function (b) {
+      b.addEventListener("click", function () { addToCart(b.getAttribute("data-add"), 1); });
+    });
+    document.querySelectorAll("[data-view]").forEach(function (b) {
+      b.addEventListener("click", function () { openProduct(b.getAttribute("data-view")); });
+    });
+  }
+  function addToCart(id, qty) {
+    var p = S.productById(data, id);
+    if (!p || p.stock <= 0) return;
+    var line = cart.find(function (l) { return l.id === id; });
+    var cur = line ? line.qty : 0;
+    var next = Math.min(cur + (qty || 1), p.stock);
+    if (next === cur && line) { toast("That\u2019s all the stock we have for " + p.name + "."); return; }
+    if (line) line.qty = next; else cart.push({ id: id, qty: next });
+    S.saveCart(cart); renderCart();
+    toast(p.name + " added to cart \u2014 " + money(S.cartTotals(data, cart).total));
+  }
+  function setQty(id, qty) {
+    var p = S.productById(data, id);
+    if (!p) return;
+    if (qty <= 0) cart = cart.filter(function (l) { return l.id !== id; });
+    else cart = cart.map(function (l) { return l.id === id ? { id: id, qty: Math.min(qty, p.stock || qty) } : l; });
+    S.saveCart(cart); renderCart();
+  }
+
+  /* -------- Cart drawer -------- */
+  function renderCart() {
+    var t = S.cartTotals(data, cart);
+    $("cartCount").textContent = t.count;
+    if (!t.lines.length) {
+      $("cartBody").innerHTML = '<div class="drawer-empty"><span class="big" aria-hidden="true">&#128722;</span><b style="font-family:var(--serif);font-size:20px;color:var(--ink)">Your cart is empty</b><br>Add a soap, cream or shampoo to get started.</div>';
+      $("cartFoot").innerHTML = '<button type="button" class="btn btn-primary" style="width:100%" id="keepShopping">Continue shopping</button>';
+      $("keepShopping").addEventListener("click", closeCart);
+      return;
+    }
+    var freeOver = Number(data.settings.freeShippingOver) || 0;
+    var toFree = freeOver - t.subtotal;
+    $("cartBody").innerHTML =
+      (freeOver > 0 ? '<p style="font-size:13.5px;font-weight:700;color:var(--ink2)">' +
+        (toFree > 0 ? "Add " + money(toFree) + " more for FREE shipping" : "You\u2019ve unlocked FREE shipping") +
+        '</p><div class="freebar"><i style="width:' + Math.min(100, Math.round(t.subtotal / freeOver * 100)) + '%"></i></div>' : "") +
+      t.lines.map(function (l) {
+        var p = l.product;
+        var thumb = p.image
+          ? '<img class="cline-thumb" src="' + esc(S.resolveImg(p.image)) + '" alt="" onerror="this.outerHTML=\'<span class=cline-thumb-fb>A</span>\'">'
+          : '<span class="cline-thumb-fb">' + esc((p.name || "A").charAt(0)) + "</span>";
+        return '<div class="cline">' + thumb +
+          '<div class="cline-info"><b>' + esc(p.name) + '</b><span>' + esc(p.unit || "") + " · " + money(p.price) + " each</span>" +
+          '<div class="qty"><button type="button" data-dec="' + esc(p.id) + '" aria-label="Decrease quantity">\u2212</button><output aria-label="Quantity">' + l.qty + '</output><button type="button" data-inc="' + esc(p.id) + '" aria-label="Increase quantity">+</button></div></div>' +
+          '<div class="cline-right"><b>' + money(l.lineTotal) + '</b><button type="button" class="remove" data-remove="' + esc(p.id) + '">Remove</button></div></div>';
+      }).join("");
+    $("cartFoot").innerHTML =
+      '<div class="totrow"><span>Subtotal</span><span>' + money(t.subtotal) + "</span></div>" +
+      (t.savings > 0 ? '<div class="totrow"><span>You save</span><span style="color:var(--ok);font-weight:700">\u2212 ' + money(t.savings) + "</span></div>" : "") +
+      '<div class="totrow"><span>Shipping</span><span>' + (t.shipping ? money(t.shipping) : "FREE") + "</span></div>" +
+      '<div class="totrow grand"><span>Total to pay</span><span>' + money(t.total) + "</span></div>" +
+      '<button type="button" class="btn btn-clay" style="width:100%;margin-top:12px" id="gotoCheckout">Checkout \u2014 ' + money(t.total) + "</button>" +
+      '<p class="note-sm" style="margin-top:9px">You\u2019ll add your delivery details next, then pay the exact amount by UPI.</p>';
+    document.querySelectorAll("[data-inc]").forEach(function (b) { b.addEventListener("click", function () { var l = cart.find(function (x) { return x.id === b.getAttribute("data-inc"); }); setQty(b.getAttribute("data-inc"), (l ? l.qty : 0) + 1); }); });
+    document.querySelectorAll("[data-dec]").forEach(function (b) { b.addEventListener("click", function () { var l = cart.find(function (x) { return x.id === b.getAttribute("data-dec"); }); setQty(b.getAttribute("data-dec"), (l ? l.qty : 1) - 1); }); });
+    document.querySelectorAll("[data-remove]").forEach(function (b) { b.addEventListener("click", function () { setQty(b.getAttribute("data-remove"), 0); }); });
+    $("gotoCheckout").addEventListener("click", function () { closeCart(); openCheckoutDetails(); });
+  }
+  function openCart() { $("cartDrawer").hidden = false; requestAnimationFrame(function () { $("cartDrawer").classList.add("show"); $("scrim").classList.add("show"); }); }
+  function closeCart() { $("cartDrawer").classList.remove("show"); $("scrim").classList.remove("show"); setTimeout(function () { $("cartDrawer").hidden = true; }, 260); }
+
+  /* -------- Product modal -------- */
+  function openProduct(id) {
+    var p = S.productById(data, id); if (!p) return;
+    pvId = id; pvQty = 1;
+    var off = p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+    $("productDetail").innerHTML =
+      '<div class="pv-img" style="position:relative">' + imgHtml(p) + (p.badge ? '<span class="' + badgeClass(p.badge) + '">' + esc(p.badge) + "</span>" : "") + "</div>" +
+      '<div class="pv-body"><span class="card-cat">' + esc(p.category || "") + "</span>" +
+      "<h3>" + esc(p.name) + "</h3>" +
+      '<div class="price-row"><span class="price" style="font-size:27px">' + money(p.price) + "</span>" +
+      (p.mrp && p.mrp > p.price ? '<span class="mrp">' + money(p.mrp) + '</span><span class="off" style="position:static">' + off + "% off</span>" : "") + "</div>" +
+      '<p class="unit" style="margin-top:4px">' + esc(p.unit || "") + "</p>" +
+      '<p style="margin-top:13px;color:var(--ink2)">' + esc(p.description || p.short || "") + "</p>" +
+      (p.ingredients ? '<div class="ing"><b>Ingredients</b>' + esc(p.ingredients) + "</div>" : "") +
+      stockNote(p) +
+      '<div style="display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap">' +
+      '<span class="qty"><button type="button" id="pvDec" aria-label="Decrease quantity">\u2212</button><output id="pvQtyOut">1</output><button type="button" id="pvInc" aria-label="Increase quantity">+</button></span>' +
+      '<button type="button" class="btn btn-primary" id="pvAdd"' + (p.stock <= 0 ? " disabled" : "") + ">" + (p.stock <= 0 ? "Out of stock" : "Add to cart \u2014 " + money(p.price)) + "</button></div>" +
+      '<p class="note-sm" style="text-align:left;margin-top:12px">Shipping ' + (data.settings.shippingFee ? money(data.settings.shippingFee) : "") + ", free over " + money(data.settings.freeShippingOver || 0) + ". Exact total shown in cart.</p></div>";
+    $("productModal").classList.add("show");
+    $("pvDec").addEventListener("click", function () { pvQty = Math.max(1, pvQty - 1); $("pvQtyOut").textContent = pvQty; });
+    $("pvInc").addEventListener("click", function () { pvQty = Math.min(p.stock || 1, pvQty + 1); $("pvQtyOut").textContent = pvQty; });
+    $("pvAdd").addEventListener("click", function () { addToCart(pvId, pvQty); closeProduct(); openCart(); });
+  }
+  function closeProduct() { $("productModal").classList.remove("show"); }
+
+  /* -------- Checkout -------- */
+  function summaryHtml(t) {
+    return '<div class="order-sum"><b style="font-family:var(--serif)">Order summary</b>' +
+      t.lines.map(function (l) { return '<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span>' + esc(l.product.name) + " \u00d7 " + l.qty + '</span><b>' + money(l.lineTotal) + "</b></div>"; }).join("") +
+      '<div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line);margin-top:8px"><span>Shipping</span><span>' + (t.shipping ? money(t.shipping) : '<b style="color:var(--ok)">FREE</b>') + "</span></div>" +
+      '<div style="display:flex;justify-content:space-between;font-size:17px"><b>Total</b><b>' + money(t.total) + "</b></div></div>";
+  }
+  function field(label, id, type, attrs, ph) {
+    return '<div class="field" id="f-' + id + '"><label for="co-' + id + '">' + label + '</label>' +
+      (type === "textarea"
+        ? '<textarea id="co-' + id + '" ' + (attrs || "") + ' placeholder="' + esc(ph || "") + '"></textarea>'
+        : '<input id="co-' + id + '" type="' + type + '" ' + (attrs || "") + ' placeholder="' + esc(ph || "") + '">') +
+      '<span class="err" id="e-' + id + '"></span></div>';
+  }
+  function vals() {
+    var g = function (id) { var el = $("co-" + id); return el ? el.value.trim() : ""; };
+    return { name: g("name"), phone: g("phone"), email: g("email"), address: g("address"), city: g("city"), state: g("state"), pin: g("pin"), note: g("note") };
+  }
+  function openCheckoutDetails() {
+    var t = S.cartTotals(data, cart);
+    if (!t.lines.length) { toast("Your cart is empty \u2014 add something first."); return; }
+    $("checkoutBody").innerHTML =
+      '<div class="stepsbar"><span class="on">1 · Your details</span><span>2 · Pay &amp; confirm</span></div>' +
+      "<h3 id=\"coTitle\">Where should we send it?</h3><p class=\"sub\">Tell us your delivery details first \u2014 then you\u2019ll pay the exact total of <b>" + money(t.total) + "</b> by UPI. The amount is filled in for you.</p>" +
+      summaryHtml(t) +
+      '<form id="coForm" novalidate>' +
+      field("Full name *", "name", "text", 'autocomplete="name"', "e.g. Priya Sharma") +
+      '<div class="frow">' +
+        field("Mobile number *", "phone", "tel", 'autocomplete="tel" inputmode="tel"', "10-digit mobile number") +
+        field("Email (optional)", "email", "email", 'autocomplete="email"', "you@example.com") +
+      "</div>" +
+      field("Full delivery address *", "address", "textarea", 'autocomplete="street-address"', "House / flat no., street, area, landmark") +
+      '<div class="frow">' +
+        field("City *", "city", "text", 'autocomplete="address-level2"', "City") +
+        field("State *", "state", "text", 'autocomplete="address-level1"', "State") +
+      "</div>" +
+      field("PIN code *", "pin", "text", 'autocomplete="postal-code" inputmode="numeric" maxlength="6"', "6-digit PIN") +
+      field("Note for us (optional)", "note", "text", "", "Anything we should know?") +
+      '<button type="submit" class="btn btn-clay" style="width:100%;margin-top:6px">Continue to payment \u2014 ' + money(t.total) + "</button>" +
+      '<p class="note-sm" style="margin-top:10px">Your details go only into your WhatsApp order message to us. Nothing is stored on a server.</p>' +
+      "</form>";
+    $("checkoutModal").classList.add("show");
+    $("coForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var c = vals(), errs = S.validateCustomer(c);
+      ["name", "phone", "email", "address", "city", "state", "pin"].forEach(function (k) {
+        var f = $("f-" + k), e = $("e-" + k);
+        if (!f) return;
+        if (errs[k]) { f.classList.add("invalid"); e.textContent = errs[k]; }
+        else f.classList.remove("invalid");
+      });
+      var firstBad = document.querySelector(".field.invalid input, .field.invalid textarea");
+      if (firstBad) { firstBad.focus(); return; }
+      pendingOrder = buildOrder(c);
+      openPaymentStep();
+    });
+    var first = $("co-name"); if (first) first.focus();
+  }
+  function buildOrder(customer) {
+    var t = S.cartTotals(data, cart);
+    return {
+      id: S.orderId(), placedAt: new Date().toISOString(), customer: customer,
+      lines: t.lines.map(function (l) { return { id: l.product.id, name: l.product.name, unit: l.product.unit || "", qty: l.qty, price: l.product.price, lineTotal: l.lineTotal }; }),
+      subtotal: t.subtotal, shipping: t.shipping, total: t.total, paymentRef: ""
+    };
+  }
+  function openPaymentStep() {
+    var o = pendingOrder, upi = S.upiLink(data, o.total, "Aura Tula order " + o.id);
+    var hasUpi = !!String(data.settings.upiId || "").trim();
+    $("checkoutBody").innerHTML =
+      '<div class="stepsbar"><span>1 · Your details</span><span class="on">2 · Pay &amp; confirm</span></div>' +
+      "<h3>Pay " + money(o.total) + " \u2014 amount is pre-filled</h3>" +
+      '<p class="sub">Order <b>' + esc(o.id) + "</b> for " + esc(o.customer.name) + ", " + esc(o.customer.city) + ". Tap pay and your UPI app opens with <b>" + money(o.total) + '</b> already filled in \u2014 you never type the amount.</p>' +
+      '<div class="pay-total"><span>Total payable</span><b>' + money(o.total) + "</b></div>" +
+      (hasUpi
+        ? '<div class="qrwrap" id="qrBox" aria-label="QR code to pay ' + money(o.total) + '"></div>' +
+          '<div class="upi-id-chip"><span>Pay to UPI ID</span><code>' + esc(data.settings.upiId) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyUpi">Copy</button></div>'
+        : '<div class="order-sum" style="border-color:var(--clay);background:#fdf3ee"><b>Online UPI payments are being set up.</b><br>Please tap \u201cSend order on WhatsApp\u201d below \u2014 we\u2019ll share the payment details to confirm your order of ' + money(o.total) + ".</div>") +
+      '<div class="field" id="f-ref"><label for="co-ref">UPI transaction / UTR reference (after paying, optional)</label>' +
+      '<input id="co-ref" type="text" placeholder="e.g. 12-digit UTR number from your UPI app"><span class="err"></span></div>' +
+      '<div class="pay-actions">' +
+        (hasUpi ? '<a class="btn btn-primary" href="' + esc(upi) + '">Pay ' + money(o.total) + " with UPI</a>" : "") +
+        '<button type="button" class="btn btn-clay" id="sendWa">I\u2019ve paid \u2014 send my order on WhatsApp</button>' +
+        '<button type="button" class="btn btn-ghost" id="copyOrder">Copy order details</button>' +
+      "</div>" +
+      '<p class="note-sm" style="margin-top:12px">On a computer? Scan the QR code with your phone\u2019s UPI app. Keep the amount shown \u2014 it is already your exact total.</p>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="backDetails" style="margin-top:14px">\u2190 Edit my details</button>';
+    $("checkoutModal").classList.add("show");
+    if (hasUpi && window.QRCode) {
+      try { new QRCode($("qrBox"), { text: upi, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.M }); }
+      catch (e) { $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID.</p>'; }
+    } else if (hasUpi) {
+      $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID.</p>';
+    }
+    $("copyUpi") && $("copyUpi").addEventListener("click", function () {
+      navigator.clipboard && navigator.clipboard.writeText(data.settings.upiId);
+      toast("UPI ID copied: " + data.settings.upiId);
+    });
+    $("backDetails").addEventListener("click", openCheckoutDetails);
+    $("copyOrder").addEventListener("click", function () {
+      o.paymentRef = ($("co-ref").value || "").trim();
+      var txt = S.orderMessage(o);
+      if (navigator.clipboard) navigator.clipboard.writeText(txt);
+      toast("Order details copied \u2014 paste them into WhatsApp to send.");
+    });
+    $("sendWa").addEventListener("click", function () {
+      o.paymentRef = ($("co-ref").value || "").trim();
+      S.saveOrder(o);
+      /* Stock note: static site has no server stock to decrement for other visitors.
+         The admin sees this order (same browser) + WhatsApp message; adjust stock in /admin. */
+      window.open(S.whatsappLink(data, S.orderMessage(o)), "_blank");
+      cart = []; S.saveCart(cart); renderCart();
+      showSuccess(o);
+    });
+  }
+  function showSuccess(o) {
+    $("checkoutBody").innerHTML =
+      '<div style="text-align:center;padding:8px 2px 4px"><div class="success-ic" aria-hidden="true">&#10003;</div>' +
+      "<h3>Order ready for " + esc(o.customer.name.split(" ")[0]) + "</h3>" +
+      '<p class="sub" style="margin-top:8px">Order <b>' + esc(o.id) + "</b> is sitting in your WhatsApp with everything we need (" + money(o.total) + '). If WhatsApp didn\u2019t open, tap below \u2014 and keep your UPI payment screenshot handy; we\u2019ll confirm packing on chat.</p>' +
+      '<div class="pay-actions"><a class="btn btn-clay" target="_blank" rel="noopener" href="' + esc(S.whatsappLink(data, S.orderMessage(o))) + '">Open WhatsApp again</a>' +
+      '<button type="button" class="btn btn-primary" id="doneBtn">Done \u2014 keep shopping</button></div></div>';
+    $("doneBtn").addEventListener("click", closeCheckout);
+  }
+  function closeCheckout() { $("checkoutModal").classList.remove("show"); }
+
+  /* -------- Static bits -------- */
+  function renderStatic() {
+    var s = data.settings;
+    if (s.showAnnouncement !== false && s.announcement) { var a = $("announce"); a.textContent = s.announcement; a.hidden = false; }
+    if (s.tagline) $("logoSub").textContent = s.tagline;
+    $("freeShipFact").textContent = money(s.freeShippingOver || 0);
+    var hero = data.products.find(function (p) { return p.id === "turmeric-glow-cream"; }) || data.products.find(function (p) { return p.badge === "Bestseller"; }) || data.products[0];
+    if (hero) $("heroPrice").textContent = money(hero.price);
+    $("faqShipping").textContent = "Shipping is " + money(s.shippingFee || 0) + " per order, and FREE on orders over " + money(s.freeShippingOver || 0) + " \u2014 you see the exact amount in your cart before you pay. Most orders are packed within 1\u20132 working days and reach Indian addresses in 3\u20137 working days.";
+    $("footWa").href = S.whatsappLink(data, "Hi AURA TULA! I have a question about your products.");
+    $("year").textContent = new Date().getFullYear();
+  }
+
+  /* -------- Wiring -------- */
+  $("cartOpen").addEventListener("click", openCart);
+  $("cartClose").addEventListener("click", closeCart);
+  $("scrim").addEventListener("click", closeCart);
+  $("menuToggle").addEventListener("click", function () {
+    var n = $("mainNav"), open = n.classList.toggle("open");
+    this.setAttribute("aria-expanded", String(open));
+  });
+  document.querySelectorAll("[data-close-product]").forEach(function (b) { b.addEventListener("click", closeProduct); });
+  document.querySelectorAll("[data-close-checkout]").forEach(function (b) { b.addEventListener("click", closeCheckout); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeCart(); closeProduct(); closeCheckout(); }
+  });
+  $("search").addEventListener("input", renderProducts);
+  $("sort").addEventListener("change", renderProducts);
+  document.querySelectorAll("[data-catlink]").forEach(function (a) {
+    a.addEventListener("click", function () { activeCat = a.getAttribute("data-catlink"); renderCats(); renderProducts(); });
+  });
+  window.addEventListener("storage", function (e) {
+    if (e.key === S.DATA_KEY) { data = S.loadData(); renderStatic(); renderCats(); renderProducts(); renderCart(); }
+  });
+
+  renderStatic(); renderCats(); renderProducts(); renderCart();
+})();

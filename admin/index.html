@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA TULA Admin — Manage shop, prices, stock &amp; UPI</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16301f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232f6b45'/%3E%3Ctext x='32' y='42' font-family='Georgia' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginView" class="login-wrap" hidden>
+  <form class="login-card" id="loginForm" novalidate>
+    <div class="login-mark" aria-hidden="true">A</div>
+    <h1>AURA TULA Admin</h1>
+    <p class="muted">Owner panel — add products, set prices &amp; stock, set your UPI ID.</p>
+    <label for="pw">Admin password</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Enter password">
+    <p class="err" id="loginErr" hidden>Wrong password — try again.</p>
+    <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px">Unlock admin panel</button>
+    <p class="note">This password gate runs in your browser (GitHub Pages has no server login). Keep it private, and change it in Settings after your first visit. Anyone with the password and this device&rsquo;s unlocked session can edit the shop in this browser.</p>
+    <p class="note"><a href="../">&larr; Back to shop</a></p>
+  </form>
+</div>
+
+<!-- PANEL -->
+<div id="panelView" hidden>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <div class="brand"><span class="logo-mark">A</span><div><b>AURA TULA</b><span>Admin panel</span></div></div>
+      <nav class="tabs" id="tabs" aria-label="Admin sections">
+        <button type="button" data-tab="dash" class="on">Dashboard</button>
+        <button type="button" data-tab="products">Products</button>
+        <button type="button" data-tab="settings">Settings &amp; UPI</button>
+        <button type="button" data-tab="publish">Export &amp; upload</button>
+        <button type="button" data-tab="orders">Orders (this device)</button>
+      </nav>
+      <div class="top-actions">
+        <a class="btn btn-ghost btn-sm" href="../" target="_blank" rel="noopener">View shop &#8599;</a>
+        <button class="btn btn-ghost btn-sm" type="button" id="lockBtn">Lock</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <div class="alert warn" id="dirtyAlert" hidden>
+      <b>Unpublished changes.</b> Your edits are saved in <b>this browser only</b> right now. Customers still see the last published version until you go to <button type="button" class="linklike" data-goto="publish">Export &amp; upload</button> and push your changes live.
+    </div>
+
+    <!-- DASHBOARD -->
+    <section data-pane="dash">
+      <h2>Dashboard</h2>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="cardbox">
+        <h3>Needs attention</h3>
+        <div id="attentionList"><p class="muted">All stocked up.</p></div>
+      </div>
+      <div class="cardbox">
+        <h3>First-time checklist</h3>
+        <ol class="checklist" id="checklist"></ol>
+      </div>
+    </section>
+
+    <!-- PRODUCTS -->
+    <section data-pane="products" hidden>
+      <h2>Products</h2>
+      <p class="muted" style="max-width:44em;margin-bottom:16px">Add, edit, remove items — prices, stock, descriptions and photos. Nothing here changes the live shop until you <b>export &amp; upload</b> the updated file.</p>
+      <div class="toolbar">
+        <label class="searchbox"><span aria-hidden="true">&#128269;</span><input id="adminSearch" type="search" placeholder="Search products&hellip;" aria-label="Search products"></label>
+        <button type="button" class="btn btn-primary" id="newProductBtn">+ Add new product</button>
+      </div>
+      <div id="productList"></div>
+
+      <form class="cardbox" id="productForm" hidden>
+        <h3 id="productFormTitle">Add product</h3>
+        <input type="hidden" id="pf-id">
+        <div class="frow2">
+          <div class="field"><label for="pf-name">Product name *</label><input id="pf-name" required placeholder="e.g. Neem & Tea Tree Soap"></div>
+          <div class="field"><label for="pf-category">Category *</label>
+            <input id="pf-category" list="catList" placeholder="Soaps / Creams / Shampoo&hellip;">
+            <datalist id="catList"><option>Soaps</option><option>Creams</option><option>Shampoo</option><option>Conditioner</option><option>Hair Care</option><option>Combos</option></datalist>
+          </div>
+        </div>
+        <div class="frow3">
+          <div class="field"><label for="pf-price">Selling price (&#8377;) *</label><input id="pf-price" type="number" min="0" step="1" required placeholder="149"></div>
+          <div class="field"><label for="pf-mrp">MRP / strike price (&#8377;)</label><input id="pf-mrp" type="number" min="0" step="1" placeholder="199"></div>
+          <div class="field"><label for="pf-stock">Stock quantity *</label><input id="pf-stock" type="number" min="0" step="1" required placeholder="25"></div>
+        </div>
+        <div class="frow2">
+          <div class="field"><label for="pf-unit">Size / unit</label><input id="pf-unit" placeholder="100 g bar / 200 ml bottle"></div>
+          <div class="field"><label for="pf-badge">Badge (optional)</label><input id="pf-badge" placeholder="Bestseller / New / Premium &mdash; or leave blank"></div>
+        </div>
+        <div class="field"><label for="pf-short">Short line (shown on shop card)</label><input id="pf-short" placeholder="One sentence that sells it"></div>
+        <div class="field"><label for="pf-description">Full description</label><textarea id="pf-description" rows="3" placeholder="What it is, how to use it, who it suits&hellip;"></textarea></div>
+        <div class="field"><label for="pf-ingredients">Ingredients</label><textarea id="pf-ingredients" rows="2" placeholder="Full ingredient list &mdash; shown on the product page"></textarea></div>
+        <div class="frow2">
+          <div class="field"><label for="pf-image">Photo URL</label><input id="pf-image" type="url" placeholder="https://&hellip; (or upload below)"></div>
+          <div class="field"><label for="pf-file">Upload photo from device</label><input id="pf-file" type="file" accept="image/*"><p class="note" id="fileNote">Uploads are resized &amp; compressed automatically. Leave blank to show a letter tile instead.</p></div>
+        </div>
+        <label class="checkline"><input id="pf-active" type="checkbox" checked> Show on live shop (active)</label>
+        <p class="err" id="productErr" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="cancelProduct">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveProductBtn">Save product</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SETTINGS -->
+    <section data-pane="settings" hidden>
+      <h2>Settings &amp; payments</h2>
+      <form id="settingsForm" class="cardbox">
+        <h3>Payments — your UPI ID</h3>
+        <p class="muted" style="margin-bottom:14px">Customers never type the amount: at checkout we open their UPI app (or a QR code) with your UPI ID and the exact cart total already filled in. Set your real UPI ID here before sharing the shop link.</p>
+        <div class="frow2">
+          <div class="field"><label for="st-upiId">Your UPI ID (VPA) *</label><input id="st-upiId" placeholder="yourname@okhdfcbank" autocomplete="off"></div>
+          <div class="field"><label for="st-upiName">Name shown in UPI apps</label><input id="st-upiName" placeholder="AURA TULA"></div>
+        </div>
+        <div class="frow2">
+          <div class="field"><label for="st-whatsapp">WhatsApp number for orders (with country code)</label><input id="st-whatsapp" placeholder="919953790988"></div>
+          <div class="field"><label for="st-email">Contact email (shown in footer notes, optional)</label><input id="st-email" type="email" placeholder="you@example.com"></div>
+        </div>
+        <h3 style="margin-top:24px">Shipping</h3>
+        <div class="frow2">
+          <div class="field"><label for="st-shippingFee">Shipping fee (&#8377;)</label><input id="st-shippingFee" type="number" min="0" step="1"></div>
+          <div class="field"><label for="st-freeOver">Free shipping above (&#8377;) — 0 = never free</label><input id="st-freeOver" type="number" min="0" step="1"></div>
+        </div>
+        <h3 style="margin-top:24px">Shop text</h3>
+        <div class="frow2">
+          <div class="field"><label for="st-businessName">Business name</label><input id="st-businessName"></div>
+          <div class="field"><label for="st-tagline">Tagline (under logo)</label><input id="st-tagline"></div>
+        </div>
+        <div class="field"><label for="st-announcement">Announcement bar text (top of shop)</label><input id="st-announcement"></div>
+        <label class="checkline"><input id="st-showAnnouncement" type="checkbox"> Show announcement bar</label>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save settings</button></div>
+      </form>
+
+      <form id="passwordForm" class="cardbox">
+        <h3>Change admin password</h3>
+        <p class="muted" style="margin-bottom:12px">Your current initial password was set when the shop was built. Change it here — the new password only takes effect everywhere once you export &amp; upload the updated file.</p>
+        <div class="frow2">
+          <div class="field"><label for="pw-new">New password</label><input id="pw-new" type="password" autocomplete="new-password"></div>
+          <div class="field"><label for="pw-confirm">Confirm new password</label><input id="pw-confirm" type="password" autocomplete="new-password"></div>
+        </div>
+        <p class="err" id="pwErr" hidden></p>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Change password</button></div>
+      </form>
+    </section>
+
+    <!-- EXPORT & UPLOAD (manual) -->
+    <section data-pane="publish" hidden>
+      <h2>Export &amp; upload changes yourself</h2>
+      <div class="cardbox">
+        <h3>How going live works</h3>
+        <p class="muted">The shop is a static site — there is no database server. Your edits are saved in <b>this browser</b> first and only go live when <b>you</b> upload the updated data file to your GitHub repo:</p>
+        <ol class="steps-list">
+          <li>Make your edits here (Products / Settings / password).</li>
+          <li>Click <b>Download store-data.js</b> below.</li>
+          <li>On GitHub, open your repo &rarr; <code>assets/store-data.js</code> &rarr; edit/upload (pencil icon) &rarr; replace the file contents with the download &rarr; commit.</li>
+          <li>Wait ~1 minute for GitHub Pages to redeploy, then refresh the shop.</li>
+        </ol>
+        <p class="note">Tip: keep using this same browser for admin edits — it remembers your latest changes locally, so the next download includes everything. Download a <b>backup (.json)</b> too, and import it here any time to restore.</p>
+      </div>
+      <div class="cardbox">
+        <h3>Your files</h3>
+        <div class="btn-col">
+          <button type="button" class="btn btn-clay" id="dlJs">Download store-data.js (upload this to your repo)</button>
+          <button type="button" class="btn btn-ghost" id="dlJson">Download backup (.json)</button>
+          <label class="btn btn-ghost" for="importFile" style="cursor:pointer">Import backup (.json) &hellip;</label>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+          <button type="button" class="btn btn-danger-ghost" id="resetBtn">Reset shop to original products</button>
+        </div>
+        <p class="note">Reset only affects this browser until you upload the downloaded file. Download a backup first if unsure.</p>
+      </div>
+    </section>
+
+<!-- ORDERS -->
+    <section data-pane="orders" hidden>
+      <h2>Orders placed from this browser</h2>
+      <p class="muted" style="max-width:44em;margin-bottom:16px">GitHub Pages has no server, so orders reach you on <b>WhatsApp</b> — that message is the real order record. Orders customers placed on <i>their own</i> phones are saved on <i>their</i> browsers, not here. This list only shows orders confirmed from this device, as a convenience log. After a WhatsApp order arrives, adjust stock here in Products, then export &amp; upload.</p>
+      <div id="ordersList"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../assets/store-data.js"></script>
+<script src="../assets/store.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

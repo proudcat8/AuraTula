@@ -1,0 +1,161 @@
+/* Aura Tula — shared store logic (browser + Node tests). No secrets here. */
+(function (global) {
+  "use strict";
+  var DATA_KEY = "aura_tula_data_v1";
+  var CART_KEY = "aura_tula_cart_v1";
+  var ORDERS_KEY = "aura_tula_orders_v1";
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function inr(n) {
+    return "\u20B9" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Number(n) || 0);
+  }
+  function defaults() {
+    if (global.AURA_DEFAULT_DATA) return clone(global.AURA_DEFAULT_DATA);
+    return { settings: {}, products: [] };
+  }
+  function loadData() {
+    try {
+      var raw = global.localStorage && localStorage.getItem(DATA_KEY);
+      if (raw) { var p = JSON.parse(raw); if (p && p.settings && Array.isArray(p.products)) return p; }
+    } catch (e) { /* fall through */ }
+    return defaults();
+  }
+  function saveData(d) {
+    try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+  function resetData() {
+    try { localStorage.removeItem(DATA_KEY); } catch (e) {}
+    return defaults();
+  }
+  function loadCart() {
+    try { var c = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); return Array.isArray(c) ? c : []; }
+    catch (e) { return []; }
+  }
+  function saveCart(c) { try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) {} }
+  function loadOrders() {
+    try { var o = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]"); return Array.isArray(o) ? o : []; }
+    catch (e) { return []; }
+  }
+  function saveOrder(o) {
+    var all = loadOrders(); all.unshift(o);
+    try { localStorage.setItem(ORDERS_KEY, JSON.stringify(all.slice(0, 100))); } catch (e) {}
+  }
+
+  function productById(data, id) {
+    return (data.products || []).find(function (p) { return p.id === id; }) || null;
+  }
+  /* Cart lives against the CURRENT catalogue: prices/stock always re-read. */
+  function cartLines(data, cart) {
+    return cart.map(function (item) {
+      var p = productById(data, item.id);
+      if (!p) return null;
+      var qty = Math.max(1, Math.min(item.qty || 1, p.stock > 0 ? p.stock : 1));
+      return { product: p, qty: qty, lineTotal: p.price * qty };
+    }).filter(Boolean);
+  }
+  function cartTotals(data, cart) {
+    var lines = cartLines(data, cart);
+    var subtotal = lines.reduce(function (s, l) { return s + l.lineTotal; }, 0);
+    var mrpTotal = lines.reduce(function (s, l) { return s + (l.product.mrp || l.product.price) * l.qty; }, 0);
+    var fee = Number(data.settings.shippingFee) || 0;
+    var freeOver = Number(data.settings.freeShippingOver) || 0;
+    var shipping = subtotal === 0 ? 0 : (freeOver > 0 && subtotal >= freeOver ? 0 : fee);
+    return {
+      lines: lines, subtotal: subtotal, mrpTotal: mrpTotal,
+      savings: mrpTotal - subtotal, shipping: shipping, total: subtotal + shipping,
+      count: lines.reduce(function (s, l) { return s + l.qty; }, 0)
+    };
+  }
+  function slugify(name) {
+    return String(name || "product").toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "product";
+  }
+  function orderId() {
+    var d = new Date();
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    var rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+    return "AT-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + rand;
+  }
+  function upiLink(data, total, note) {
+    var upi = String((data.settings && data.settings.upiId) || "").trim();
+    if (!upi || !(total > 0)) return "";
+    var params = [
+      "pa=" + encodeURIComponent(upi),
+      "pn=" + encodeURIComponent(data.settings.upiName || data.settings.businessName || "AURA TULA"),
+      "am=" + Number(total).toFixed(2),
+      "cu=INR",
+      "tn=" + encodeURIComponent(note || "Aura Tula order")
+    ];
+    return "upi://pay?" + params.join("&");
+  }
+  function cleanPhone(v) { return String(v || "").replace(/\D/g, ""); }
+  function whatsappLink(data, message) {
+    var num = cleanPhone(data.settings && data.settings.whatsapp) || "919953790988";
+    if (num.length === 10) num = "91" + num;
+    return "https://wa.me/" + num + "?text=" + encodeURIComponent(message);
+  }
+  function orderMessage(order) {
+    var L = [];
+    L.push("New order \u2014 AURA TULA");
+    L.push("Order ID: " + order.id);
+    L.push("");
+    order.lines.forEach(function (l) {
+      L.push("\u2022 " + l.name + " (" + l.unit + ") x " + l.qty + " \u2014 " + inr(l.lineTotal));
+    });
+    L.push("");
+    L.push("Subtotal: " + inr(order.subtotal));
+    L.push("Shipping: " + (order.shipping ? inr(order.shipping) : "FREE"));
+    L.push("TOTAL: " + inr(order.total));
+    if (order.paymentRef) L.push("UPI ref: " + order.paymentRef);
+    L.push("");
+    L.push("Name: " + order.customer.name);
+    L.push("Phone: " + order.customer.phone);
+    if (order.customer.email) L.push("Email: " + order.customer.email);
+    L.push("Address: " + order.customer.address + ", " + order.customer.city + ", " + order.customer.state + " \u2014 " + order.customer.pin);
+    if (order.customer.note) L.push("Note: " + order.customer.note);
+    return L.join("\n");
+  }
+  function validateCustomer(c) {
+    var errs = {};
+    if (!String(c.name || "").trim()) errs.name = "Please enter your full name.";
+    var ph = cleanPhone(c.phone);
+    if (ph.length < 10 || ph.length > 13) errs.phone = "Enter a valid mobile number (10 digits).";
+    if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) errs.email = "That email looks incomplete.";
+    if (!String(c.address || "").trim()) errs.address = "Please enter your full delivery address.";
+    if (!String(c.city || "").trim()) errs.city = "Please enter your city.";
+    if (!String(c.state || "").trim()) errs.state = "Please enter your state.";
+    if (!/^\d{6}$/.test(String(c.pin || "").trim())) errs.pin = "PIN code must be 6 digits.";
+    return errs;
+  }
+  /* Deterministic file text so the exported file uploads cleanly. */
+  function serializeDataFile(data) {
+    return "/* Aura Tula \u2014 store data. Edit in /admin, then Export & upload (see README.md). */\n"
+      + "globalThis.AURA_DEFAULT_DATA = " + JSON.stringify(data, null, 2) + ";\n"
+      + "if (typeof module !== \"undefined\" && module.exports) module.exports = globalThis.AURA_DEFAULT_DATA;\n";
+  }
+  /* Local seed photos live in assets/img/. The shop root uses "assets/img/x";
+     the /admin page must use "../assets/img/x" (also correct on a GitHub
+     Pages project subpath like username.github.io/aura-tula/). */
+  function resolveImg(src) {
+    if (!src || typeof src !== "string") return src || "";
+    if (/^(https?:|data:|\.\.\/|\/)/i.test(src)) return src;
+    var path = (typeof location !== "undefined" && location.pathname) || "";
+    return /\/admin(\/|$)/.test(path) ? "../" + src : src;
+  }
+  async function sha256(text) {
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+
+  var api = {
+    DATA_KEY: DATA_KEY, CART_KEY: CART_KEY, ORDERS_KEY: ORDERS_KEY,
+    clone: clone, inr: inr, defaults: defaults, loadData: loadData, saveData: saveData,
+    resetData: resetData, loadCart: loadCart, saveCart: saveCart, loadOrders: loadOrders,
+    saveOrder: saveOrder, productById: productById, cartLines: cartLines, cartTotals: cartTotals,
+    slugify: slugify, orderId: orderId, upiLink: upiLink, whatsappLink: whatsappLink,
+    orderMessage: orderMessage, validateCustomer: validateCustomer,
+    serializeDataFile: serializeDataFile, sha256: sha256, resolveImg: resolveImg
+  };
+  global.AuraStore = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
