@@ -9,7 +9,7 @@ globalThis.AURA_DEFAULT_DATA = {
     "email": "mohita99dass@gmail.com",
     "shippingFee": 79,
     "freeShippingOver": 600,
-    "announcement": "Free shipping on orders over ₹499 · 100% natural · Handmade in small batches",
+    "announcement": "Free shipping on orders over ₹600 · 100% natural · Handmade in small batches",
     "showAnnouncement": true,
     "adminHash": "d6ca20b1dffe7c04e9a9cdf9a65240d5d3ba4d647b1db9d99619653f7e43effa"
   },

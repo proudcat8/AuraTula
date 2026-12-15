@@ -13,8 +13,9 @@ const data = S.loadData(); // no localStorage in Node -> defaults
 assert.ok(data.products.length >= 6, "seed products present");
 assert.ok(data.products.every((p) => p.price >= 0 && p.stock >= 0), "prices/stock sane");
 assert.equal(data.settings.shippingFee, 79);
-assert.equal(data.settings.freeShippingOver, 499);
+assert.equal(data.settings.freeShippingOver, 600);
 assert.equal(data.settings.whatsapp, "919953790988");
+assert.match(data.settings.upiId, /@/, "UPI ID configured");
 
 // Cart math: 2 x Neem soap (149) = 298, +79 shipping = 377
 let t = S.cartTotals(data, [{ id: "neem-tea-tree-soap", qty: 2 }]);
@@ -24,7 +25,18 @@ assert.equal(t.total, 377);
 assert.equal(t.count, 2);
 assert.equal(t.savings, 2 * (199 - 149));
 
-// Free shipping over 499: 2 x Turmeric (399) = 798 -> shipping 0
+// Free shipping threshold (600): 4 x Neem (149) = 596 -> +79 shipping = 675
+t = S.cartTotals(data, [{ id: "neem-tea-tree-soap", qty: 4 }]);
+assert.equal(t.subtotal, 596);
+assert.equal(t.shipping, 79);
+assert.equal(t.total, 675);
+// 5 x Neem = 745 -> above 600, free shipping
+t = S.cartTotals(data, [{ id: "neem-tea-tree-soap", qty: 5 }]);
+assert.equal(t.subtotal, 745);
+assert.equal(t.shipping, 0);
+assert.equal(t.total, 745);
+
+// Free shipping over 600: 2 x Turmeric (399) = 798 -> shipping 0
 t = S.cartTotals(data, [{ id: "turmeric-glow-cream", qty: 2 }]);
 assert.equal(t.subtotal, 798);
 assert.equal(t.shipping, 0);
@@ -43,7 +55,9 @@ const link = S.upiLink(withUpi, 377, "Aura Tula order AT-TEST");
 assert.ok(link.startsWith("upi://pay?pa=9555000111%40okaxis"), link);
 assert.ok(link.includes("am=377.00"), link);
 assert.ok(link.includes("pn=AURA%20TULA%20TEST"), link);
-assert.equal(S.upiLink(data, 377), "", "blank UPI id -> no pay link (WhatsApp fallback)");
+const noUpi = S.clone(data);
+noUpi.settings.upiId = "";
+assert.equal(S.upiLink(noUpi, 377), "", "blank UPI id -> no pay link (WhatsApp fallback)");
 
 // WhatsApp order message contains total, items, address
 const order = {

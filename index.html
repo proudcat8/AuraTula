@@ -8,25 +8,29 @@
 <meta property="og:title" content="AURA TULA — All-Natural Skincare &amp; Hair Care">
 <meta property="og:description" content="Handmade natural soaps, creams, shampoo and conditioner. Small-batch, paraben-free, sulphate-free.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#16301f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232f6b45'/%3E%3Ctext x='32' y='42' font-family='Georgia' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<meta property="og:image" content="assets/img/logo.jpeg">
+<meta name="theme-color" content="#1c2e1f">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<script>document.documentElement.classList.add("js");</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,600&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,500..700,0..100,0..1;1,9..144,500..700,0..100,0..1&family=DM+Sans:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <a class="skip" href="#shop">Skip to shop</a>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
 <div class="announce" id="announce" hidden></div>
 
-<header class="site">
+<header class="site" id="siteHeader">
   <div class="wrap navrow">
     <a class="logo" href="#top" aria-label="Aura Tula home">
-      <span class="logo-mark" aria-hidden="true">A</span>
+      <img class="logo-mark" src="assets/img/logo-mark.png" alt="" width="46" height="46">
       <span><span class="logo-name">AURA TULA</span><br><span class="logo-sub" id="logoSub">All natural · Handmade</span></span>
     </a>
-    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav">Menu</button>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu"><span class="mt-lines" aria-hidden="true"><i></i></span><span class="mt-txt">Menu</span></button>
     <nav class="main" id="mainNav" aria-label="Main">
       <a href="#shop">Shop</a>
       <a href="#why">Why natural</a>
@@ -36,58 +40,81 @@
       <a href="#contact">Contact</a>
     </nav>
     <button class="cartbtn" id="cartOpen" aria-haspopup="dialog" aria-label="Open cart">
-      &#128722; Cart <span class="cartcount" id="cartCount">0</span>
+      <span aria-hidden="true">&#128722;</span> <span class="cart-label">Cart</span> <span class="cartcount" id="cartCount">0</span>
     </button>
   </div>
 </header>
 
 <main id="top">
   <!-- HERO -->
-  <div class="hero">
+  <section class="hero" aria-label="Aura Tula — natural skincare">
+    <div class="hero-sun" aria-hidden="true"></div>
+    <svg class="hero-leaf leaf-a" viewBox="0 0 200 200" aria-hidden="true"><path d="M22 178C22 96 82 34 180 22c-6 94-62 152-158 156Z" fill="#cfdcbf"/><path d="M34 166C72 122 112 82 168 34" fill="none" stroke="#7c9a66" stroke-width="3" stroke-linecap="round"/><path d="M70 128c-4-18-2-32 6-44M94 104c14-4 26-10 36-20" fill="none" stroke="#7c9a66" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <svg class="hero-leaf leaf-b" viewBox="0 0 200 200" aria-hidden="true"><path d="M22 178C22 96 82 34 180 22c-6 94-62 152-158 156Z" fill="#efd8b4"/><path d="M34 166C72 122 112 82 168 34" fill="none" stroke="#c38b31" stroke-width="3" stroke-linecap="round"/></svg>
     <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">100% natural · Small-batch handmade</p>
-        <h1>Skincare your skin can <em>actually</em> read.</h1>
-        <p class="lede">Soaps, creams, shampoo and conditioner made the slow way — cold-pressed oils, real herbs and butter, nothing you can&rsquo;t pronounce. Bottled and wrapped by hand, in small batches, under our own registered brand.</p>
-        <div class="hero-ctas">
-          <a class="btn btn-primary" href="#shop">Shop bestsellers</a>
+      <div class="hero-copy">
+        <p class="eyebrow enter" style="--d:0ms">100% natural · Small-batch handmade</p>
+        <h1 class="enter" style="--d:80ms">Skincare your skin can <em>actually</em> read.</h1>
+        <p class="lede enter" style="--d:170ms">Soaps, creams, shampoo and conditioner made the slow way — cold-pressed oils, real herbs and butter, nothing you can&rsquo;t pronounce. Bottled and wrapped by hand, in small batches, under our own registered brand.</p>
+        <div class="hero-ctas enter" style="--d:250ms">
+          <a class="btn btn-primary" href="#shop">Shop bestsellers <span aria-hidden="true">&#8594;</span></a>
           <a class="btn btn-ghost" href="#how">How ordering works</a>
         </div>
-        <div class="hero-facts">
+        <div class="hero-facts enter" style="--d:330ms">
           <div><b>0</b><span>parabens · sulphates · mineral oil</span></div>
-          <div><b>8+</b><span>natural herbs &amp; butters</span></div>
+          <div><b><span data-count="8" data-suffix="+">8+</span></b><span>natural herbs &amp; butters</span></div>
           <div><b id="freeShipFact">&nbsp;</b><span>free shipping threshold</span></div>
         </div>
       </div>
-      <div class="hero-photo">
-        <img src="assets/img/hero.jpg" alt="Hands pouring golden natural oil from a small bottle" onerror="this.remove()">
-        <div class="hero-card">
-          <div><b>Turmeric Glow Cream</b><span>Our most-loved daily moisturiser</span></div>
-          <span class="price" id="heroPrice">&nbsp;</span>
+      <div class="hero-visual enter" style="--d:220ms">
+        <div class="hero-photo">
+          <img src="assets/img/hero.jpg" alt="Hands pouring golden natural oil from a small bottle" data-parallax="0.07" onerror="this.remove()">
+          <div class="hero-card">
+            <div><b>Turmeric Glow Cream</b><span>Our most-loved daily moisturiser</span></div>
+            <span class="price" id="heroPrice">&nbsp;</span>
+          </div>
+        </div>
+        <div class="stamp" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="57" fill="#fbf7ee"/>
+            <circle cx="60" cy="60" r="51" fill="none" stroke="rgba(180,83,43,.28)" stroke-width="1"/>
+            <defs><path id="stampPath" d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0"/></defs>
+            <text font-size="9.6" font-weight="800" letter-spacing="1.5" fill="#1c2e1f"><textPath href="#stampPath" startOffset="0">100% NATURAL · HANDMADE IN INDIA ·</textPath></text>
+            <path d="M60 46c9 7 13 16 11 25-11 0-20-7-22-16 2-4 6-7 11-9Z" fill="#3c6b45"/>
+            <path d="M49 79c6-9 13-15 22-22" fill="none" stroke="#b4532b" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- TRUST -->
   <div class="trust">
-    <div class="wrap trust-in">
-      <div class="titem"><span class="ic" aria-hidden="true">&#127793;</span><div><b>100% natural</b><span>Plant oils, butters &amp; real botanicals</span></div></div>
-      <div class="titem"><span class="ic" aria-hidden="true">&#129529;</span><div><b>No harsh chemicals</b><span>No parabens, sulphates or mineral oil</span></div></div>
-      <div class="titem"><span class="ic" aria-hidden="true">&#129309;</span><div><b>Handmade in small batches</b><span>Fresh stock, made &amp; packed by us</span></div></div>
-      <div class="titem"><span class="ic" aria-hidden="true">&#128222;</span><div><b>Order help on WhatsApp</b><span>Real people answer every message</span></div></div>
+    <div class="wrap trust-in stagger">
+      <div class="titem" data-reveal><span class="ic" aria-hidden="true">&#127793;</span><div><b>100% natural</b><span>Plant oils, butters &amp; real botanicals</span></div></div>
+      <div class="titem" data-reveal><span class="ic" aria-hidden="true">&#129529;</span><div><b>No harsh chemicals</b><span>No parabens, sulphates or mineral oil</span></div></div>
+      <div class="titem" data-reveal><span class="ic" aria-hidden="true">&#129309;</span><div><b>Handmade in small batches</b><span>Fresh stock, made &amp; packed by us</span></div></div>
+      <div class="titem" data-reveal><span class="ic" aria-hidden="true">&#128222;</span><div><b>Order help on WhatsApp</b><span>Real people answer every message</span></div></div>
+    </div>
+  </div>
+
+  <!-- MARQUEE RIBBON -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span class="m-item">Handmade in small batches <i>&#10022;</i> Neem &amp; turmeric <i>&#10022;</i> Cold-pressed oils <i>&#10022;</i> No parabens, no sulphates <i>&#10022;</i> Packed by hand <i>&#10022;</i> Made in India <i>&#10022;</i></span>
+      <span class="m-item">Handmade in small batches <i>&#10022;</i> Neem &amp; turmeric <i>&#10022;</i> Cold-pressed oils <i>&#10022;</i> No parabens, no sulphates <i>&#10022;</i> Packed by hand <i>&#10022;</i> Made in India <i>&#10022;</i></span>
     </div>
   </div>
 
   <!-- SHOP -->
-  <section class="block" id="shop">
+  <section class="block shop-sec" id="shop">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-reveal>
         <p class="eyebrow">The shop</p>
         <h2>Soaps, creams, shampoo &amp; conditioner</h2>
         <p>Every price you see is the final price you pay at checkout — the amount fills in automatically, so you never type it yourself. Pay by any UPI app.</p>
       </div>
-      <div class="toolbar">
+      <div class="toolbar" data-reveal style="--d:80ms">
         <label class="searchbox"><span aria-hidden="true">&#128269;</span>
           <input id="search" type="search" placeholder="Search soaps, creams, shampoo&hellip;" aria-label="Search products">
         </label>
@@ -110,44 +137,51 @@
 
   <!-- WHY -->
   <section class="block why" id="why">
+    <svg class="why-sprig" viewBox="0 0 220 260" aria-hidden="true"><path d="M30 250C70 170 120 100 190 40" fill="none" stroke="#c9b88f" stroke-width="3" stroke-linecap="round"/><path d="M78 172c-22-16-30-36-28-58 22 10 34 30 38 52M112 126c-16-22-16-44-6-64 16 18 20 40 16 62M148 86c-10-22-6-42 8-58 10 20 8 42-2 60M64 196c20-2 38 8 50 26-22 4-40-6-54-22" fill="#c9d8b6" stroke="#8fa67c" stroke-width="2"/></svg>
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-reveal>
         <p class="eyebrow">Why natural</p>
-        <h2>What goes on your skin should be food-grade honest</h2>
+        <h2>What goes on your skin should be <em>food-grade honest</em></h2>
         <p>We make each batch with ingredients you could find in a kitchen garden — then we leave out everything that needs a warning label.</p>
       </div>
-      <div class="why-grid">
-        <div class="why-card"><span class="ic" aria-hidden="true">&#127811;</span><h3>Cold-pressed &amp; unrefined</h3><p>Coconut, almond, sesame and olive oils pressed cold, so their vitamins and fatty acids survive into the bar, jar and bottle.</p></div>
-        <div class="why-card"><span class="ic" aria-hidden="true">&#127795;</span><h3>Herbs with a job</h3><p>Neem for breakouts, turmeric for dullness, hibiscus and bhringraj for hair fall. Every botanical earns its place.</p></div>
-        <div class="why-card"><span class="ic" aria-hidden="true">&#128270;</span><h3>Nothing to hide</h3><p>Full ingredient list on every product page. No parabens, no sulphates, no mineral oil, no synthetic colours — ever.</p></div>
-        <div class="why-card"><span class="ic" aria-hidden="true">&#128230;</span><h3>Fresh, small batches</h3><p>We make less, more often. What reaches you was poured weeks ago, not warehoused for a year.</p></div>
+      <div class="why-grid stagger">
+        <div class="why-card" data-reveal><span class="ic" aria-hidden="true">&#127811;</span><h3>Cold-pressed &amp; unrefined</h3><p>Coconut, almond, sesame and olive oils pressed cold, so their vitamins and fatty acids survive into the bar, jar and bottle.</p></div>
+        <div class="why-card" data-reveal><span class="ic" aria-hidden="true">&#127795;</span><h3>Herbs with a job</h3><p>Neem for breakouts, turmeric for dullness, hibiscus and bhringraj for hair fall. Every botanical earns its place.</p></div>
+        <div class="why-card" data-reveal><span class="ic" aria-hidden="true">&#128270;</span><h3>Nothing to hide</h3><p>Full ingredient list on every product page. No parabens, no sulphates, no mineral oil, no synthetic colours — ever.</p></div>
+        <div class="why-card" data-reveal><span class="ic" aria-hidden="true">&#128230;</span><h3>Fresh, small batches</h3><p>We make less, more often. What reaches you was poured weeks ago, not warehoused for a year.</p></div>
       </div>
     </div>
   </section>
 
   <!-- HOW -->
-  <section class="block" id="how">
+  <section class="block how-sec" id="how">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head" data-reveal>
         <p class="eyebrow">How to order</p>
         <h2>Three steps, about a minute</h2>
         <p>The total is worked out for you — items, shipping, everything. You only add your delivery details and tap pay.</p>
       </div>
-      <div class="steps">
-        <div class="step"><span class="step-n">1</span><h3>Add to cart</h3><p>Pick your soaps, creams or hair care. Quantities and stock update live, and shipping is free once you cross the threshold shown in the cart.</p></div>
-        <div class="step"><span class="step-n">2</span><h3>Add your details</h3><p>At checkout we ask your name, phone and full address — right before payment, so the order reaches the correct doorstep the first time.</p></div>
-        <div class="step"><span class="step-n">3</span><h3>Pay the exact amount</h3><p>Tap &ldquo;Pay with UPI&rdquo; and your app opens with the full amount already filled in. Then send us the order on WhatsApp to confirm — that&rsquo;s it.</p></div>
+      <div class="steps stagger">
+        <div class="step" data-reveal><span class="step-n">1</span><h3>Add to cart</h3><p>Pick your soaps, creams or hair care. Quantities and stock update live, and shipping is free once you cross the threshold shown in the cart.</p></div>
+        <div class="step" data-reveal><span class="step-n">2</span><h3>Add your details</h3><p>At checkout we ask your name, phone and full address — right before payment, so the order reaches the correct doorstep the first time.</p></div>
+        <div class="step" data-reveal><span class="step-n">3</span><h3>Pay the exact amount</h3><p>Tap &ldquo;Pay with UPI&rdquo; and your app opens with the full amount already filled in. Then send us the order on WhatsApp to confirm — that&rsquo;s it.</p></div>
       </div>
     </div>
   </section>
 
   <!-- ABOUT -->
-  <section class="block why" id="about" style="background:#fff">
+  <section class="block about-sec" id="about">
+    <div class="about-glow" aria-hidden="true"></div>
     <div class="wrap about-grid">
-      <div class="about-photo">
-        <img src="assets/img/about.jpg" alt="Pouring natural oil into hands during a spa treatment" loading="lazy" onerror="this.remove()">
+      <div class="about-visual" data-reveal="left">
+        <div class="about-photo">
+          <img src="assets/img/about.jpg" alt="Pouring natural oil into hands during a spa treatment" loading="lazy" data-parallax="0.06" onerror="this.remove()">
+        </div>
+        <div class="about-logo">
+          <img src="assets/img/logo.jpeg" alt="AURA TULA logo — golden balance scales holding a flower and a stone, tagline Balanced skin, timeless glow" width="170" height="186" loading="lazy">
+        </div>
       </div>
-      <div class="about-copy">
+      <div class="about-copy" data-reveal="right">
         <p class="eyebrow">Our story</p>
         <h2>AURA TULA is a small Indian brand with a long memory</h2>
         <p>We started the way most natural skincare starts — at a kitchen counter, making soap for family because the store-bought kind left everyone&rsquo;s skin tight, itchy and worse. Neem from the tree outside, turmeric from the spice box, shea whipped by hand. It worked, so we kept making it.</p>
@@ -157,18 +191,19 @@
           <li><span class="tick" aria-hidden="true">&#10003;</span> Sold under our own registered trademark, AURA TULA</li>
           <li><span class="tick" aria-hidden="true">&#10003;</span> Recipes and batches handled in-house, start to finish</li>
         </ul>
+        <p class="about-motto">Balanced skin, timeless glow.</p>
       </div>
     </div>
   </section>
 
   <!-- FAQ -->
-  <section class="block" id="faq" style="padding-top:10px">
+  <section class="block faq-sec" id="faq">
     <div class="wrap">
-      <div class="sec-head faq">
+      <div class="sec-head faq-head" data-reveal>
         <p class="eyebrow">Questions</p>
         <h2>Before you order</h2>
       </div>
-      <div class="faq">
+      <div class="faq" data-reveal style="--d:80ms">
         <details class="faqitem"><summary>How do I pay?</summary><div class="a">Pay by UPI (GPay, PhonePe, Paytm or any BHIM app). At checkout your UPI app opens with the exact total already filled in — you never type the amount. Then tap &ldquo;Send order on WhatsApp&rdquo; so we can confirm and pack your parcel. Cash on delivery is not available right now.</div></details>
         <details class="faqitem"><summary>What does shipping cost, and how long does it take?</summary><div class="a" id="faqShipping">Shipping is calculated in your cart before you pay — orders above our free-shipping threshold ship free. Most orders are packed within 1&ndash;2 working days and reach Indian addresses in 3&ndash;7 working days depending on your PIN code.</div></details>
         <details class="faqitem"><summary>Are the products really natural?</summary><div class="a">Yes — plant oils, butters, clays and herbs, with no parabens, sulphates, mineral oil or synthetic colours. The full ingredient list is printed on every product here. Natural products are still powerful, so patch-test on a small area first, especially if your skin is sensitive.</div></details>
@@ -182,10 +217,10 @@
 <footer class="site" id="contact">
   <div class="wrap">
     <div class="foot-grid">
-      <div>
-        <h4>AURA TULA</h4>
+      <div class="foot-about">
+        <a class="foot-logo" href="#top" aria-label="AURA TULA home"><img src="assets/img/logo.jpeg" alt="AURA TULA — Balanced skin, timeless glow" width="150" height="164" loading="lazy"></a>
         <p>All-natural soaps, creams, shampoo &amp; conditioner — handmade in small batches in India under our own registered trademark.</p>
-        <p style="margin-top:12px"><a id="footWa" href="#" target="_blank" rel="noopener" style="display:inline;padding:0">Message us on WhatsApp</a></p>
+        <p style="margin-top:12px"><a id="footWa" href="#" target="_blank" rel="noopener" style="display:inline;padding:0">Message us on WhatsApp &#8599;</a></p>
       </div>
       <div>
         <h4>Shop</h4>
@@ -213,6 +248,15 @@
     </div>
   </div>
 </footer>
+
+<!-- MOBILE STICKY CART BAR -->
+<button type="button" class="mobile-cart-bar" id="mobileCartBar" hidden aria-label="View cart">
+  <span class="mcb-info">
+    <span class="mcb-ic" aria-hidden="true">&#128722;</span>
+    <span><b id="mcbCount">0 items</b><small id="mcbTotal">&#8377;0</small></span>
+  </span>
+  <span class="mcb-go">View cart <span aria-hidden="true">&#8594;</span></span>
+</button>
 
 <!-- CART DRAWER -->
 <div class="scrim" id="scrim"></div>
