@@ -93,7 +93,7 @@
       [hasUpi, "Set your UPI ID in Settings & UPI (customers can\u2019t pay until this is done)"],
       [true, "Products added with prices & stock"],
       [!isDirty(), "Export & upload your latest changes (Export & upload tab) so customers see them"],
-      [!!String(data.settings.whatsapp || "").trim(), "WhatsApp help number set (" + data.settings.whatsapp + ")"]
+      [!!String(data.settings.whatsapp || "").trim(), "WhatsApp order number set (" + data.settings.whatsapp + ")"]
     ];
     $("checklist").innerHTML = checks.map(function (c) {
       return '<li class="' + (c[0] ? "done" : "") + '">' + (c[0] ? "\u2713 " : "") + esc(c[1]) + "</li>";
@@ -316,12 +316,11 @@
     var orders = S.loadOrders();
     $("ordersList").innerHTML = orders.length
       ? orders.map(function (o) {
-          var pnote = o.paymentNote || S.paymentNote(o);
           return '<div class="order-card"><div class="oh"><b>' + esc(o.id) + '</b><span>' + esc(new Date(o.placedAt).toLocaleString("en-IN")) + ' \u00b7 <b>' + money(o.total) + "</b></span></div>" +
             o.lines.map(function (l) { return "<div>\u2022 " + esc(l.name) + " \u00d7 " + l.qty + " \u2014 " + money(l.lineTotal) + "</div>"; }).join("") +
-            '<p class="muted" style="margin-top:8px"><b>Payment note:</b> ' + esc(pnote) + "<br>" + esc(o.customer.name) + " \u00b7 " + esc(o.customer.phone) + "<br>" + esc(o.customer.address) + ", " + esc(o.customer.city) + ", " + esc(o.customer.state) + " \u2014 " + esc(o.customer.pin) + (o.paymentRef ? "<br>UPI ref: " + esc(o.paymentRef) : "") + "</p></div>";
+            '<p class="muted" style="margin-top:8px">' + esc(o.customer.name) + " \u00b7 " + esc(o.customer.phone) + "<br>" + esc(o.customer.address) + ", " + esc(o.customer.city) + ", " + esc(o.customer.state) + " \u2014 " + esc(o.customer.pin) + (o.paymentRef ? "<br>UPI ref: " + esc(o.paymentRef) : "") + "</p></div>";
         }).join("")
-      : '<div class="cardbox"><p class="muted">No orders have been placed from this browser yet. Real orders are matched from the payment note (order number + items + amount) in your UPI app\u2019s payment history \u2014 use that as the source of truth, then adjust stock here.</p></div>';
+      : '<div class="cardbox"><p class="muted">No orders have been confirmed from this browser yet. Real orders arrive on your WhatsApp \u2014 use them as the source of truth, then adjust stock here.</p></div>';
   }
 
   function renderAll() {

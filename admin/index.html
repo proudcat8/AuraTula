@@ -117,13 +117,13 @@
       <h2>Settings &amp; payments</h2>
       <form id="settingsForm" class="cardbox">
         <h3>Payments — your UPI ID</h3>
-        <p class="muted" style="margin-bottom:14px">Customers never type the amount: at checkout we open their UPI app (or a QR code) with your UPI ID, the exact cart total and a <b>payment note</b> containing the order number, items and amount already filled in. You match orders straight from your UPI payment history by that note. Set your real UPI ID here before sharing the shop link.</p>
+        <p class="muted" style="margin-bottom:14px">Customers never type the amount: at checkout we open their UPI app (or a QR code) with your UPI ID and the exact cart total already filled in. Set your real UPI ID here before sharing the shop link.</p>
         <div class="frow2">
           <div class="field"><label for="st-upiId">Your UPI ID (VPA) *</label><input id="st-upiId" placeholder="yourname@okhdfcbank" autocomplete="off"></div>
           <div class="field"><label for="st-upiName">Name shown in UPI apps</label><input id="st-upiName" placeholder="AURA TULA"></div>
         </div>
         <div class="frow2">
-          <div class="field"><label for="st-whatsapp">WhatsApp number for help &amp; delivery slips (with country code)</label><input id="st-whatsapp" placeholder="919953790988"></div>
+          <div class="field"><label for="st-whatsapp">WhatsApp number for orders (with country code)</label><input id="st-whatsapp" placeholder="919953790988"></div>
           <div class="field"><label for="st-email">Contact email (shown in footer notes, optional)</label><input id="st-email" type="email" placeholder="you@example.com"></div>
         </div>
         <h3 style="margin-top:24px">Shipping</h3>
@@ -183,7 +183,7 @@
 <!-- ORDERS -->
     <section data-pane="orders" hidden>
       <h2>Orders placed from this browser</h2>
-      <p class="muted" style="max-width:46em;margin-bottom:16px">Payments are matched in your <b>UPI app's payment history</b>: every order carries a pre-filled note with the order number (e.g. <b>AT-7K2QXM</b>), the items and the amount, so you can pack right away. Orders customers place on <i>their own</i> phones are saved on <i>their</i> browsers, not here &mdash; this list only shows orders placed from this device as a convenience log. (If a customer taps the optional delivery slip, it arrives on WhatsApp with their address.) After an order arrives, adjust stock here in Products, then export &amp; upload.</p>
+      <p class="muted" style="max-width:44em;margin-bottom:16px">GitHub Pages has no server, so orders reach you on <b>WhatsApp</b> — that message is the real order record. Orders customers placed on <i>their own</i> phones are saved on <i>their</i> browsers, not here. This list only shows orders confirmed from this device, as a convenience log. After a WhatsApp order arrives, adjust stock here in Products, then export &amp; upload.</p>
       <div id="ordersList"></div>
     </section>
   </main>

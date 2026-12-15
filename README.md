@@ -15,8 +15,8 @@ Everything is plain HTML, CSS and JavaScript — no frameworks, no build step, n
 
 1. Add items to cart — totals, savings and shipping update live. Shipping is ₹79, **free on orders of ₹600 or more** (both editable in admin settings).
 2. **Checkout asks delivery details first** (name, mobile, address, city, state, PIN — all validated), *before* payment.
-3. Payment screen shows the **exact total pre-filled** plus a **pre-written payment note** that goes into the UPI payment: order number (e.g. `AT-7K2QXM`), compact item list with quantities and the amount (kept under UPI's 50-character note limit, e.g. `AT-7K2QXM 2x Neem Soap, 1x Shea Cream Rs697`). It is sent as the `tn=` parameter and order ID as `tr=` in the UPI link (`upi://pay?...`) and in the QR code for desktop shoppers. **Customers never type the amount and never need to send a UTR or WhatsApp confirmation.**
-4. Customer pays, then taps **"I've paid — place my order"** to see a confirmation screen with the order ID and payment note. The shop owner simply checks UPI payment history, sees the note with the order number, items and amount, and packs the order. Since UPI doesn't pass on a shipping address, the confirmation screen also offers an optional one-tap **"Send delivery slip on WhatsApp"** link (to `919953790988`, editable in admin) carrying the address, phone and order summary. A WhatsApp message is never needed to confirm payment.
+3. Payment screen shows the **exact total pre-filled**: a UPI deep-link button (`upi://pay?pa=UPI_ID&am=TOTAL&cu=INR`) plus a QR code for desktop shoppers. **Customers never type the amount.**
+4. Customer taps **"I've paid — send my order on WhatsApp"**, which opens WhatsApp to the shop number (`919953790988`, editable in admin) with the full order: items, total, name, phone, address, PIN, and any UPI reference they paste in.
 
 ## Features
 
@@ -52,7 +52,7 @@ Local changes stay in your browser until you do this — other visitors keep see
 index.html            Customer shop
 styles.css            Earthy design system + scroll/hero animations + responsive rules
 assets/
-  store.js            Shared logic: data loading, cart totals, payment note, UPI/WhatsApp links, helpers
+  store.js            Shared logic: data loading, cart totals, UPI/WhatsApp links, helpers
   store-data.js       Published shop data (products + settings) — replace to publish
   app.js              Storefront UI, cart, checkout, scroll FX, mobile cart bar
   img/                Logo, icons and photos
@@ -79,7 +79,7 @@ python3 -m http.server 8080
 AURA_ADMIN_PW=<admin password> node tests/store.test.mjs
 ```
 
-Tests cover product data sanity, cart totals, free-shipping threshold and boundaries, order IDs, payment notes (order number + items + amount within 50 chars), UPI link generation (`tn`, `tr`, exact amount) and export-file format. The admin password is passed as an environment variable so it is never stored in the repo.
+Tests cover product data sanity, cart totals, free-shipping threshold and boundaries, UPI link generation and export-file format. (The password is passed as an environment variable so it is never stored in the repo.)
 
 ## Tech notes
 

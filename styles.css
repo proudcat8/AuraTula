@@ -368,27 +368,7 @@ form .frow{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 .qrwrap img,.qrwrap canvas{width:210px;height:210px}
 .upi-id-chip{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--mint);border-radius:12px;padding:11px 15px;font-size:14px;margin-bottom:15px;flex-wrap:wrap}
 .upi-id-chip code{font-weight:800;word-break:break-all}
-.pay-note{background:var(--mint);border:1px dashed rgba(51,103,63,.55);border-radius:14px;padding:12px 15px;margin-bottom:14px}
-.pay-note-lbl{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--leaf-dark);margin-bottom:6px}
-.pay-note-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pay-note-row code{flex:1 1 190px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;font-weight:700;line-height:1.45;color:var(--ink);word-break:break-word}
-.pay-note-row .btn{flex:none}
-.pay-note-help{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.45}
-.pay-note-mini{margin:8px 0;padding:9px 11px;border-radius:10px;background:var(--mint);display:flex;flex-direction:column;gap:2px;font-size:12.5px}
-.pay-note-mini span{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:var(--muted)}
-.pay-note-mini code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:700;word-break:break-word;color:var(--ink)}
-.pay-flow{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"note" "qr" "actions";align-items:start}
-.pay-flow .pay-note{grid-area:note;margin-bottom:0}
-.pay-qr{grid-area:qr;min-width:0}
-.pay-qr .qrwrap{margin-bottom:10px}
-.pay-qr-cap{margin:2px 2px 0}
-@media (min-width:600px){
-  .pay-flow{grid-template-columns:minmax(0,1fr) 228px;grid-template-areas:"note qr" "actions qr"}
-  .pay-qr .qrwrap{padding:12px}
-  .pay-qr .qrwrap img,.pay-qr .qrwrap canvas{width:180px;height:180px}
-}
 .pay-actions{display:grid;gap:10px}
-.pay-flow .pay-actions{grid-area:actions}
 .pay-actions .btn{width:100%}
 .note-sm{font-size:13px;color:var(--muted);text-align:center;line-height:1.5}
 .success-ic{width:64px;height:64px;border-radius:50%;background:var(--leaf);color:#fff;display:grid;place-items:center;font-size:30px;margin:0 auto 16px;font-weight:900}
