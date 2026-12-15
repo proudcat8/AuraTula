@@ -59,14 +59,61 @@ const noUpi = S.clone(data);
 noUpi.settings.upiId = "";
 assert.equal(S.upiLink(noUpi, 377), "", "blank UPI id -> no pay link (WhatsApp fallback)");
 
-// WhatsApp order message contains total, items, address
+// Short order IDs (go into the 50-char UPI payment note)
+const idSet = new Set();
+for (let i = 0; i < 80; i++) {
+  const oid = S.orderId();
+  assert.match(oid, /^AT-[2-9A-HJ-NP-Z]{6}$/, "order id format: " + oid);
+  idSet.add(oid);
+}
+assert.ok(idSet.size > 70, "order ids are random enough");
+
+// Payment note: order number + compact items + amount, always <= 50 chars
+const mkOrder = (id, lines, total) => ({ id, lines, total });
+let note = S.paymentNote(mkOrder("AT-7K2QXM", [{ name: "Neem & Tea Tree Soap", qty: 2 }], 377));
+assert.equal(note, "AT-7K2QXM 2x Neem Soap Rs377");
+note = S.paymentNote(mkOrder("AT-7K2QXM", [{ name: "Turmeric Glow Face Cream", qty: 1 }], 399));
+assert.equal(note, "AT-7K2QXM 1x Turmeric Cream Rs399");
+note = S.paymentNote(mkOrder("AT-7K2QXM", [{ name: "Neem & Tea Tree Soap", qty: 2 }, { name: "Shea Butter Body Cream", qty: 1 }], 697));
+assert.equal(note, "AT-7K2QXM 2x Neem Soap, 1x Shea Cream Rs697");
+assert.ok(note.length <= 50);
+// 3+ items switch to short names so order number, items and amount still fit
+note = S.paymentNote(mkOrder("AT-7K2QXM", [
+  { name: "Neem & Tea Tree Soap", qty: 2 },
+  { name: "Shea Butter Body Cream", qty: 1 },
+  { name: "Aloe Vera Gentle Shampoo", qty: 1 }
+], 996));
+assert.ok(note === "AT-7K2QXM 2x Neem, 1x Shea, 1x Aloe Rs996", note);
+assert.ok(note.length <= 50);
+// 4 single items omit "1x"
+note = S.paymentNote(mkOrder("AT-7K2QXM", [
+  { name: "Neem & Tea Tree Soap", qty: 1 }, { name: "Turmeric Glow Face Cream", qty: 1 },
+  { name: "Aloe Vera Gentle Shampoo", qty: 1 }, { name: "Rose & Pink Clay Soap", qty: 1 }
+], 1196));
+assert.ok(note.length <= 50 && note.startsWith("AT-7K2QXM ") && note.includes("Neem") && note.includes("Rose") && note.endsWith("Rs1196"), note);
+// Every seed product in one order still fits, with order id + amount preserved
+note = S.paymentNote(mkOrder("AT-7K2QXM", data.products.map((p) => ({ name: p.name, qty: 1 })), 9999));
+assert.ok(note.length <= 50, "note <= 50 for all 8 products: " + note);
+assert.ok(note.startsWith("AT-7K2QXM ") && note.endsWith("Rs9999"), note);
+assert.match(note, /more/);
+// UPI link carries the payment note (tn) and order reference (tr)
+const payNote = "AT-7K2QXM 2x Neem Soap Rs377";
+const payLink = S.upiLink(withUpi, 377, payNote, "AT-7K2QXM");
+const payQs = new URLSearchParams(payLink.split("?")[1]);
+assert.equal(payQs.get("tn"), payNote);
+assert.equal(payQs.get("tr"), "AT-7K2QXM");
+assert.equal(payQs.get("am"), "377.00");
+
+// Optional WhatsApp / delivery-slip message contains order, total, address & payment note
 const order = {
-  id: "AT-20261215-TEST",
+  id: "AT-7K2QXM",
   lines: [{ name: "Neem & Tea Tree Soap", unit: "100 g bar", qty: 2, lineTotal: 298 }],
-  subtotal: 298, shipping: 79, total: 377, paymentRef: "123456789012",
+  subtotal: 298, shipping: 79, total: 377,
   customer: { name: "Priya Sharma", phone: "9876543210", email: "", address: "12 MG Road", city: "Pune", state: "Maharashtra", pin: "411001", note: "" }
 };
 const msg = S.orderMessage(order);
+assert.match(msg, /Order ID: AT-7K2QXM/);
+assert.match(msg, /Payment note: AT-7K2QXM 2x Neem Soap Rs377/);
 assert.match(msg, /TOTAL: \u20B9377/);
 assert.match(msg, /Priya Sharma/);
 assert.match(msg, /411001/);

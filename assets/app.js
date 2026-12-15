@@ -279,8 +279,8 @@
     if (!t.lines.length) { toast("Your cart is empty \u2014 add something first."); return; }
     hideToast();
     $("checkoutBody").innerHTML =
-      '<div class="stepsbar"><span class="on">1 · Your details</span><span>2 · Pay &amp; confirm</span></div>' +
-      "<h3 id=\"coTitle\">Where should we send it?</h3><p class=\"sub\">Tell us your delivery details first \u2014 then you\u2019ll pay the exact total of <b>" + money(t.total) + "</b> by UPI. The amount is filled in for you.</p>" +
+      '<div class="stepsbar"><span class="on">1 · Your details</span><span>2 · Pay by UPI</span></div>' +
+      "<h3 id=\"coTitle\">Where should we send it?</h3><p class=\"sub\">Tell us your delivery details first \u2014 then you\u2019ll pay the exact total of <b>" + money(t.total) + "</b> by UPI. The amount and payment note are filled in for you.</p>" +
       summaryHtml(t) +
       '<form id="coForm" novalidate>' +
       field("Full name *", "name", "text", 'autocomplete="name"', "e.g. Priya Sharma") +
@@ -296,9 +296,10 @@
       field("PIN code *", "pin", "text", 'autocomplete="postal-code" inputmode="numeric" maxlength="6"', "6-digit PIN") +
       field("Note for us (optional)", "note", "text", "", "Anything we should know?") +
       '<button type="submit" class="btn btn-clay" style="width:100%;margin-top:6px">Continue to payment \u2014 ' + money(t.total) + "</button>" +
-      '<p class="note-sm" style="margin-top:10px">Your details go only into your WhatsApp order message to us. Nothing is stored on a server.</p>' +
-      "</form>";
+      '<p class="note-sm" style="margin-top:10px">Nothing is stored on a server. Your details stay on this device and are only shared if you choose to send a delivery slip on WhatsApp after paying.</p>' +
+      '</form>';
     $("checkoutModal").classList.add("show");
+    $("checkoutModal").scrollTop = 0;
     $("coForm").addEventListener("submit", function (ev) {
       ev.preventDefault();
       var c = vals(), errs = S.validateCustomer(c);
@@ -317,68 +318,94 @@
   }
   function buildOrder(customer) {
     var t = S.cartTotals(data, cart);
-    return {
+    var o = {
       id: S.orderId(), placedAt: new Date().toISOString(), customer: customer,
       lines: t.lines.map(function (l) { return { id: l.product.id, name: l.product.name, unit: l.product.unit || "", qty: l.qty, price: l.product.price, lineTotal: l.lineTotal }; }),
-      subtotal: t.subtotal, shipping: t.shipping, total: t.total, paymentRef: ""
+      subtotal: t.subtotal, shipping: t.shipping, total: t.total
     };
+    o.paymentNote = S.paymentNote(o);
+    return o;
   }
   function openPaymentStep() {
-    var o = pendingOrder, upi = S.upiLink(data, o.total, "Aura Tula order " + o.id);
+    var o = pendingOrder;
+    var note = o.paymentNote || S.paymentNote(o);
+    o.paymentNote = note;
+    /* tn= carries order number + items + amount; tr= carries the order number as reference. */
+    var upi = S.upiLink(data, o.total, note, o.id);
     var hasUpi = !!String(data.settings.upiId || "").trim();
     $("checkoutBody").innerHTML =
-      '<div class="stepsbar"><span>1 · Your details</span><span class="on">2 · Pay &amp; confirm</span></div>' +
-      "<h3>Pay " + money(o.total) + " \u2014 amount is pre-filled</h3>" +
-      '<p class="sub">Order <b>' + esc(o.id) + "</b> for " + esc(o.customer.name) + ", " + esc(o.customer.city) + ". Tap pay and your UPI app opens with <b>" + money(o.total) + '</b> already filled in \u2014 you never type the amount.</p>' +
+      '<div class="stepsbar"><span>1 \u00b7 Your details</span><span class="on">2 \u00b7 Pay by UPI</span></div>' +
+      "<h3>Pay " + money(o.total) + " by UPI</h3>" +
+      '<p class="sub">Order <b>' + esc(o.id) + "</b> for " + esc(o.customer.name) + ", " + esc(o.customer.city) + ". Tap pay and your UPI app opens with <b>" + money(o.total) + '</b> and a payment note already filled in \u2014 nothing to type and nothing to send afterwards.</p>' +
       '<div class="pay-total"><span>Total payable</span><b>' + money(o.total) + "</b></div>" +
       (hasUpi
-        ? '<div class="qrwrap" id="qrBox" aria-label="QR code to pay ' + money(o.total) + '"></div>' +
-          '<div class="upi-id-chip"><span>Pay to UPI ID</span><code>' + esc(data.settings.upiId) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyUpi">Copy</button></div>'
-        : '<div class="order-sum" style="border-color:var(--clay);background:#fdf3ee"><b>Online UPI payments are being set up.</b><br>Please tap \u201cSend order on WhatsApp\u201d below \u2014 we\u2019ll share the payment details to confirm your order of ' + money(o.total) + ".</div>") +
-      '<div class="field" id="f-ref"><label for="co-ref">UPI transaction / UTR reference (after paying, optional)</label>' +
-      '<input id="co-ref" type="text" placeholder="e.g. 12-digit UTR number from your UPI app"><span class="err"></span></div>' +
-      '<div class="pay-actions">' +
-        (hasUpi ? '<a class="btn btn-primary" href="' + esc(upi) + '">Pay ' + money(o.total) + " with UPI</a>" : "") +
-        '<button type="button" class="btn btn-clay" id="sendWa">I\u2019ve paid \u2014 send my order on WhatsApp</button>' +
-        '<button type="button" class="btn btn-ghost" id="copyOrder">Copy order details</button>' +
-      "</div>" +
-      '<p class="note-sm" style="margin-top:12px">On a computer? Scan the QR code with your phone\u2019s UPI app. Keep the amount shown \u2014 it is already your exact total.</p>' +
+        ? '<div class="pay-flow">' +
+            '<div class="pay-note"><span class="pay-note-lbl">Payment note \u2014 filled in automatically</span>' +
+              '<div class="pay-note-row"><code id="payNoteText">' + esc(note) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyNote">Copy note</button></div>' +
+              '<span class="pay-note-help">Order number, items &amp; amount \u2014 this is what we see in our UPI payment history.</span></div>' +
+            '<div class="pay-qr">' +
+              '<div class="qrwrap" id="qrBox" aria-label="QR code to pay ' + money(o.total) + '"></div>' +
+              '<div class="upi-id-chip"><span>Pay to UPI ID</span><code>' + esc(data.settings.upiId) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyUpi">Copy</button></div>' +
+              '<p class="note-sm pay-qr-cap">On a computer or paying from another phone? Scan the QR code above with your UPI app.</p>' +
+            "</div>" +
+            '<div class="pay-actions">' +
+              '<a class="btn btn-primary" href="' + esc(upi) + '">Pay ' + money(o.total) + " with UPI</a>" +
+              '<button type="button" class="btn btn-clay" id="paidBtn">I\u2019ve paid \u2014 place my order</button>' +
+              '<button type="button" class="btn btn-ghost btn-sm" id="copyOrder">Copy order details</button>' +
+            "</div>" +
+          "</div>" +
+          '<p class="note-sm" style="margin-top:12px">Keep the payment note unchanged \u2014 it tells us your order number &amp; items in our payment history, so there\u2019s no UTR number or WhatsApp confirmation to send.</p>'
+        : '<div class="order-sum" style="border-color:var(--clay);background:#fdf3ee"><b>Online UPI payments are being set up.</b><br>Please message us on WhatsApp and we\u2019ll share payment details for your order of ' + money(o.total) + ".</div>" +
+          '<div class="pay-actions"><a class="btn btn-clay" target="_blank" rel="noopener" href="' + esc(S.whatsappLink(data, S.orderMessage(o))) + '">Message us on WhatsApp to pay</a></div>') +
       '<button type="button" class="btn btn-ghost btn-sm" id="backDetails" style="margin-top:14px">\u2190 Edit my details</button>';
     $("checkoutModal").classList.add("show");
+    $("checkoutModal").scrollTop = 0;
     if (hasUpi && window.QRCode) {
       try { new QRCode($("qrBox"), { text: upi, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.M }); }
-      catch (e) { $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID.</p>'; }
+      catch (e) { $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID + note.</p>'; }
     } else if (hasUpi) {
-      $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID.</p>';
+      $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID + note.</p>';
     }
     $("copyUpi") && $("copyUpi").addEventListener("click", function () {
       navigator.clipboard && navigator.clipboard.writeText(data.settings.upiId);
       toast("UPI ID copied: " + data.settings.upiId);
     });
-    $("backDetails").addEventListener("click", openCheckoutDetails);
-    $("copyOrder").addEventListener("click", function () {
-      o.paymentRef = ($("co-ref").value || "").trim();
-      var txt = S.orderMessage(o);
-      if (navigator.clipboard) navigator.clipboard.writeText(txt);
-      toast("Order details copied \u2014 paste them into WhatsApp to send.");
+    $("copyNote") && $("copyNote").addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(note);
+      toast("Payment note copied \u2014 paste it in the note field if you pay manually.");
     });
-    $("sendWa").addEventListener("click", function () {
-      o.paymentRef = ($("co-ref").value || "").trim();
+    $("backDetails").addEventListener("click", openCheckoutDetails);
+    $("copyOrder") && $("copyOrder").addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(S.orderMessage(o));
+      toast("Order details copied.");
+    });
+    $("paidBtn") && $("paidBtn").addEventListener("click", function () {
+      /* The UPI payment note (order ID + items + amount) lets the shop match the payment
+         straight from UPI history. No UTR / WhatsApp confirmation step is needed. */
       S.saveOrder(o);
-      /* Stock note: static site has no server stock to decrement for other visitors.
-         The admin sees this order (same browser) + WhatsApp message; adjust stock in /admin. */
-      window.open(S.whatsappLink(data, S.orderMessage(o)), "_blank");
-      cart = []; S.saveCart(cart); renderCart();
+      cart = []; S.saveCart(cart); renderCart(); renderProducts(false);
       showSuccess(o);
+      pendingOrder = null;
     });
   }
   function showSuccess(o) {
+    var first = (o.customer.name || "there").split(" ")[0];
+    var wa = S.whatsappLink(data, S.orderMessage(o));
     $("checkoutBody").innerHTML =
       '<div style="text-align:center;padding:8px 2px 4px"><div class="success-ic" aria-hidden="true">&#10003;</div>' +
-      "<h3>Order ready for " + esc(o.customer.name.split(" ")[0]) + "</h3>" +
-      '<p class="sub" style="margin-top:8px">Order <b>' + esc(o.id) + "</b> is sitting in your WhatsApp with everything we need (" + money(o.total) + '). If WhatsApp didn\u2019t open, tap below \u2014 and keep your UPI payment screenshot handy; we\u2019ll confirm packing on chat.</p>' +
-      '<div class="pay-actions"><a class="btn btn-clay" target="_blank" rel="noopener" href="' + esc(S.whatsappLink(data, S.orderMessage(o))) + '">Open WhatsApp again</a>' +
-      '<button type="button" class="btn btn-primary" id="doneBtn">Done \u2014 keep shopping</button></div></div>';
+      "<h3>Order placed, " + esc(first) + "!</h3>" +
+      '<p class="sub" style="margin-top:8px">Order <b>' + esc(o.id) + "</b> for <b>" + money(o.total) + "</b> is in. Your payment note carries your order number, items and amount, so we\u2019ll match it in our UPI history and pack it right away \u2014 no UTR or WhatsApp confirmation needed.</p>" +
+      '<div class="order-sum" style="text-align:left">' +
+        '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span>Order ID</span><b>' + esc(o.id) + "</b></div>" +
+        '<div class="pay-note-mini"><span>Payment note</span><code>' + esc(o.paymentNote || S.paymentNote(o)) + "</code></div>" +
+        o.lines.map(function (l) { return '<div style="display:flex;justify-content:space-between;gap:12px;padding:2px 0"><span>' + esc(l.name) + " \u00d7 " + l.qty + '</span><b>' + money(l.lineTotal) + "</b></div>"; }).join("") +
+        '<div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line);margin-top:8px"><span>Shipping</span><span>' + (o.shipping ? money(o.shipping) : '<b style="color:var(--ok)">FREE</b>') + "</span></div>" +
+        '<div style="display:flex;justify-content:space-between;font-size:17px"><b>Total paid</b><b>' + money(o.total) + "</b></div>" +
+      "</div>" +
+      '<div class="pay-actions"><button type="button" class="btn btn-primary" id="doneBtn">Done \u2014 keep shopping</button>' +
+      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(wa) + '">Send delivery slip on WhatsApp (optional)</a></div>' +
+      '<p class="note-sm" style="margin-top:12px">UPI doesn\u2019t share your address with us. Payment is already matched by the note above \u2014 sending the delivery slip just helps us ship to the right doorstep.</p></div>';
+    $("checkoutModal").scrollTop = 0;
     $("doneBtn").addEventListener("click", closeCheckout);
   }
   function closeCheckout() { $("checkoutModal").classList.remove("show"); }

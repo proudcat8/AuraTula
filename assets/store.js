@@ -71,21 +71,97 @@
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "product";
   }
   function orderId() {
-    var d = new Date();
-    var pad = function (n) { return String(n).padStart(2, "0"); };
-    var rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-    return "AT-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + rand;
+    /* Short, easy-to-read code (AT-7K2QXM). It goes into the UPI payment note,
+       which UPI apps cap at 50 characters, so a compact ID leaves room for items. */
+    var abc = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    var out = "";
+    var c = global.crypto;
+    if (c && c.getRandomValues) {
+      var buf = new Uint8Array(6);
+      c.getRandomValues(buf);
+      for (var i = 0; i < 6; i++) out += abc.charAt(buf[i] % abc.length);
+    } else {
+      for (var j = 0; j < 6; j++) out += abc.charAt(Math.floor(Math.random() * abc.length));
+    }
+    return "AT-" + out;
   }
-  function upiLink(data, total, note) {
+  /* Compact item labels for the UPI payment note (max 50 chars, plain ASCII). */
+  function compactName(name) {
+    var words = String(name || "").replace(/[^A-Za-z0-9& ]+/g, " ").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+    var first = words[0] || "Item";
+    var low = " " + words.join(" ").toLowerCase() + " ";
+    var cat = "";
+    if (/\bconditioner\b/.test(low)) cat = "Conditioner";
+    else if (/\bshampoo\b/.test(low)) cat = "Shampoo";
+    else if (/\bface pack\b|\bpack\b|\bmask\b/.test(low)) cat = "Pack";
+    else if (/\boil\b/.test(low)) cat = "Oil";
+    else if (/\bsoap\b|\bbar\b/.test(low)) cat = "Soap";
+    else if (/\bcream\b|\blotion\b|\bbutter\b/.test(low)) cat = "Cream";
+    else if (/\bserum\b/.test(low)) cat = "Serum";
+    else if (/\bbalm\b/.test(low)) cat = "Balm";
+    else if (/\bscrub\b/.test(low)) cat = "Scrub";
+    return { short: cat ? first + " " + cat : first.slice(0, 14), tiny: first };
+  }
+  /* Payment note written into the UPI app (tn=): order number + items + amount.
+     Always <= 50 chars, the UPI spec limit. Example:
+       "AT-7K2QXM 2x Neem Soap, Shea Cream Rs547" */
+  function paymentNote(order) {
+    if (!order) return "";
+    var id = String(order.id || "").trim();
+    var amt = "Rs" + Math.round(Number(order.total) || 0);
+    var lines = (order.lines || []).map(function (l) {
+      var n = compactName(l.name);
+      return { short: n.short, tiny: n.tiny, qty: Math.max(1, Math.round(Number(l.qty) || 1)) };
+    });
+    var LIMIT = 50;
+    function compose(text) {
+      if (id && text) return id + " " + text + " " + amt;
+      if (id) return id + " " + amt;
+      return text ? text + " " + amt : amt;
+    }
+    function list(useTiny, omitOne) {
+      return lines.map(function (l) {
+        var nm = useTiny ? l.tiny : l.short;
+        if (omitOne && l.qty === 1) return nm;
+        return l.qty + "x " + nm;
+      }).join(", ");
+    }
+    var tiers = [[false, false], [false, true], [true, false], [true, true]];
+    for (var i = 0; i < tiers.length; i++) {
+      var text = list(tiers[i][0], tiers[i][1]);
+      if (compose(text).length <= LIMIT) return compose(text);
+    }
+    if (!lines.length) return compose("");
+    /* Many different items: keep as many short names as fit, then "+N more". */
+    var kept = [];
+    for (var k = 0; k < lines.length; k++) {
+      var l = lines[k];
+      var nm = l.qty === 1 ? l.tiny : l.qty + "x " + l.tiny;
+      var rest = lines.length - (k + 1);
+      var trial = kept.concat([nm]).join(", ") + (rest > 0 ? " +" + rest + " more" : "");
+      if (compose(trial).length <= LIMIT) kept.push(nm);
+      else break;
+    }
+    var remaining = lines.length - kept.length;
+    if (!kept.length) {
+      var fallback = remaining > 1 ? "+" + remaining + " items" : "1 item";
+      return compose(compose(fallback).length <= LIMIT ? fallback : "");
+    }
+    var out = kept.join(", ") + (remaining > 0 ? " +" + remaining + " more" : "");
+    if (compose(out).length > LIMIT) out = kept.join(", ");
+    return compose(out);
+  }
+  function upiLink(data, total, note, ref) {
     var upi = String((data.settings && data.settings.upiId) || "").trim();
     if (!upi || !(total > 0)) return "";
     var params = [
       "pa=" + encodeURIComponent(upi),
       "pn=" + encodeURIComponent(data.settings.upiName || data.settings.businessName || "AURA TULA"),
       "am=" + Number(total).toFixed(2),
-      "cu=INR",
-      "tn=" + encodeURIComponent(note || "Aura Tula order")
+      "cu=INR"
     ];
+    if (ref) params.push("tr=" + encodeURIComponent(String(ref).slice(0, 35)));
+    params.push("tn=" + encodeURIComponent(String(note || "Aura Tula order").slice(0, 50)));
     return "upi://pay?" + params.join("&");
   }
   function cleanPhone(v) { return String(v || "").replace(/\D/g, ""); }
@@ -96,8 +172,9 @@
   }
   function orderMessage(order) {
     var L = [];
-    L.push("New order \u2014 AURA TULA");
+    L.push("Order details \u2014 AURA TULA");
     L.push("Order ID: " + order.id);
+    L.push("Payment note: " + (order.paymentNote || paymentNote(order)));
     L.push("");
     order.lines.forEach(function (l) {
       L.push("\u2022 " + l.name + " (" + l.unit + ") x " + l.qty + " \u2014 " + inr(l.lineTotal));
@@ -152,7 +229,8 @@
     clone: clone, inr: inr, defaults: defaults, loadData: loadData, saveData: saveData,
     resetData: resetData, loadCart: loadCart, saveCart: saveCart, loadOrders: loadOrders,
     saveOrder: saveOrder, productById: productById, cartLines: cartLines, cartTotals: cartTotals,
-    slugify: slugify, orderId: orderId, upiLink: upiLink, whatsappLink: whatsappLink,
+    slugify: slugify, orderId: orderId, paymentNote: paymentNote, compactName: compactName,
+    upiLink: upiLink, whatsappLink: whatsappLink,
     orderMessage: orderMessage, validateCustomer: validateCustomer,
     serializeDataFile: serializeDataFile, sha256: sha256, resolveImg: resolveImg
   };
