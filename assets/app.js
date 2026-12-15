@@ -280,7 +280,7 @@
     hideToast();
     $("checkoutBody").innerHTML =
       '<div class="stepsbar"><span class="on">1 · Your details</span><span>2 · Pay &amp; confirm</span></div>' +
-      "<h3 id=\"coTitle\">Where should we send it?</h3><p class=\"sub\">Tell us your delivery details first \u2014 then you\u2019ll pay the exact total of <b>" + money(t.total) + "</b> by UPI. The amount is filled in for you.</p>" +
+      "<h3 id=\"coTitle\">Where should we send it?</h3><p class=\"sub\">Tell us your delivery details first \u2014 then you\u2019ll pay the exact total of <b>" + money(t.total) + "</b> by UPI (open your app, scan the QR, or pay to the UPI ID shown).</p>" +
       summaryHtml(t) +
       '<form id="coForm" novalidate>' +
       field("Full name *", "name", "text", 'autocomplete="name"', "e.g. Priya Sharma") +
@@ -329,33 +329,49 @@
     var hasUpi = !!String(data.settings.upiId || "").trim();
     $("checkoutBody").innerHTML =
       '<div class="stepsbar"><span>1 · Your details</span><span class="on">2 · Pay &amp; confirm</span></div>' +
-      "<h3>Pay " + money(o.total) + " \u2014 amount is pre-filled</h3>" +
-      '<p class="sub">Order <b>' + esc(o.id) + "</b> for " + esc(o.customer.name) + ", " + esc(o.customer.city) + ". Tap pay and your UPI app opens with <b>" + money(o.total) + '</b> already filled in \u2014 you never type the amount.</p>' +
+      "<h3>Pay " + money(o.total) + " by UPI</h3>" +
+      '<p class="sub">Order <b>' + esc(o.id) + "</b> for " + esc(o.customer.name) + ", " + esc(o.customer.city) + ". Pick whichever option works in your UPI app \u2014 the amount is <b>" + money(o.total) + "</b> in every one.</p>" +
       '<div class="pay-total"><span>Total payable</span><b>' + money(o.total) + "</b></div>" +
       (hasUpi
-        ? '<div class="qrwrap" id="qrBox" aria-label="QR code to pay ' + money(o.total) + '"></div>' +
-          '<div class="upi-id-chip"><span>Pay to UPI ID</span><code>' + esc(data.settings.upiId) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyUpi">Copy</button></div>'
+        ? '<div class="pay-opt"><h4>1 \u00b7 Fastest \u2014 open your UPI app</h4>' +
+            '<a class="btn btn-primary pay-cta" href="' + esc(upi) + '">Pay ' + money(o.total) + " with UPI</a>" +
+            '<p class="note-sm" style="margin-top:9px">Amount &amp; note (only your order number) are filled in for you. <b>If your app greys out the pay button \u2014 \u201cavailable for merchant payments\u201d \u2014 that\u2019s the app blocking button payments to a personal UPI ID.</b> Nothing is wrong with your order; just use option 2 or 3 below.</p></div>' +
+          '<div class="pay-opt"><h4>2 \u00b7 Scan the QR code</h4>' +
+            '<div class="qrwrap" id="qrBox" aria-label="QR code to pay ' + money(o.total) + '"></div>' +
+            '<p class="note-sm">On a computer or another phone: point your UPI app camera at it \u2014 the amount fills in. On this same phone: take a screenshot of the QR, open your UPI app, tap <b>Scan \u2192 gallery/photos</b> and pick the screenshot (this works up to \u20b92,000).</p></div>' +
+          '<div class="pay-opt"><h4>3 \u00b7 Pay to UPI ID \u2014 always works</h4>' +
+            '<p class="note-sm" style="text-align:left;margin-bottom:10px">Open GPay / PhonePe / Paytm / BHIM, tap <b>Send to UPI ID</b>, and enter these three (tap Copy on each):</p>' +
+            '<div class="upi-id-chip"><span>UPI ID</span><code>' + esc(data.settings.upiId) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyUpi">Copy</button></div>' +
+            '<div class="upi-id-chip"><span>Amount</span><code>' + money(o.total) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyAmt">Copy</button></div>' +
+            '<div class="upi-id-chip" style="margin-bottom:0"><span>Note (if asked)</span><code>Aura Tula order ' + esc(o.id) + '</code><button type="button" class="btn btn-ghost btn-sm" id="copyPayNote">Copy</button></div></div>'
         : '<div class="order-sum" style="border-color:var(--clay);background:#fdf3ee"><b>Online UPI payments are being set up.</b><br>Please tap \u201cSend order on WhatsApp\u201d below \u2014 we\u2019ll share the payment details to confirm your order of ' + money(o.total) + ".</div>") +
       '<div class="field" id="f-ref"><label for="co-ref">UPI transaction / UTR reference (after paying, optional)</label>' +
       '<input id="co-ref" type="text" placeholder="e.g. 12-digit UTR number from your UPI app"><span class="err"></span></div>' +
       '<div class="pay-actions">' +
-        (hasUpi ? '<a class="btn btn-primary" href="' + esc(upi) + '">Pay ' + money(o.total) + " with UPI</a>" : "") +
         '<button type="button" class="btn btn-clay" id="sendWa">I\u2019ve paid \u2014 send my order on WhatsApp</button>' +
         '<button type="button" class="btn btn-ghost" id="copyOrder">Copy order details</button>' +
       "</div>" +
-      '<p class="note-sm" style="margin-top:12px">On a computer? Scan the QR code with your phone\u2019s UPI app. Keep the amount shown \u2014 it is already your exact total.</p>' +
+      '<p class="note-sm" style="margin-top:12px">After paying by any option above, add your UTR reference below (optional) and tap \u201cI\u2019ve paid\u201d \u2014 your full order then arrives on our WhatsApp.</p>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="backDetails" style="margin-top:14px">\u2190 Edit my details</button>';
     $("checkoutModal").classList.add("show");
     $("checkoutModal").scrollTop = 0;
     if (hasUpi && window.QRCode) {
       try { new QRCode($("qrBox"), { text: upi, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.M }); }
-      catch (e) { $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID.</p>'; }
+      catch (e) { $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use option 1 or 3.</p>'; }
     } else if (hasUpi) {
-      $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use the Pay button or copy the UPI ID.</p>';
+      $("qrBox").innerHTML = '<p class="note-sm">QR unavailable here \u2014 use option 1 or 3.</p>';
     }
     $("copyUpi") && $("copyUpi").addEventListener("click", function () {
       navigator.clipboard && navigator.clipboard.writeText(data.settings.upiId);
       toast("UPI ID copied: " + data.settings.upiId);
+    });
+    $("copyAmt") && $("copyAmt").addEventListener("click", function () {
+      navigator.clipboard && navigator.clipboard.writeText(String(o.total));
+      toast("Amount copied: " + money(o.total) + " \u2014 enter it in your UPI app.");
+    });
+    $("copyPayNote") && $("copyPayNote").addEventListener("click", function () {
+      navigator.clipboard && navigator.clipboard.writeText("Aura Tula order " + o.id);
+      toast("Payment note copied \u2014 paste it in the note field if your app shows one.");
     });
     $("backDetails").addEventListener("click", openCheckoutDetails);
     $("copyOrder").addEventListener("click", function () {

@@ -15,7 +15,11 @@ Everything is plain HTML, CSS and JavaScript — no frameworks, no build step, n
 
 1. Add items to cart — totals, savings and shipping update live. Shipping is ₹79, **free on orders of ₹600 or more** (both editable in admin settings).
 2. **Checkout asks delivery details first** (name, mobile, address, city, state, PIN — all validated), *before* payment.
-3. Payment screen shows the **exact total pre-filled**: a UPI deep-link button (`upi://pay?pa=UPI_ID&am=TOTAL&cu=INR`) plus a QR code for desktop shoppers. **Customers never type the amount.**
+3. Payment screen offers three ways to pay the **exact total**, because NPCI has blocked link/button ("intent") payments to **personal** UPI IDs since 1 April 2024 (circular OC 76A) — with a personal ID the customer's app opens but greys out pay with "available for merchant payments":
+   - **Open UPI app** button (`upi://pay?pa=UPI_ID&am=TOTAL&cu=INR&tn=Aura Tula order ORDER_ID`) — amount + order-note pre-filled; fully works once a **merchant/business UPI ID** is configured.
+   - **Scan the QR code** on screen — works on desktop (scan with phone camera) and on the same phone via screenshot → UPI app Scan → gallery (NPCI caps gallery-QR payments to personal/unverified IDs at ₹2,000).
+   - **Pay to UPI ID manually** — copy buttons for the UPI ID, amount and payment note; this always works with a personal ID.
+   For one-tap auto-filled payments, configure a free merchant UPI ID (PhonePe Business / Google Pay for Business / Paytm for Business app with PAN/Aadhaar KYC, or merchant UPI on a bank current account) in **Admin → Settings & UPI**. No code change is needed.
 4. Customer taps **"I've paid — send my order on WhatsApp"**, which opens WhatsApp to the shop number (`919953790988`, editable in admin) with the full order: items, total, name, phone, address, PIN, and any UPI reference they paste in.
 
 ## Features

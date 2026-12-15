@@ -117,7 +117,8 @@
       <h2>Settings &amp; payments</h2>
       <form id="settingsForm" class="cardbox">
         <h3>Payments — your UPI ID</h3>
-        <p class="muted" style="margin-bottom:14px">Customers never type the amount: at checkout we open their UPI app (or a QR code) with your UPI ID and the exact cart total already filled in. Set your real UPI ID here before sharing the shop link.</p>
+        <p class="muted" style="margin-bottom:8px">At checkout customers pay to this UPI ID with the exact cart total. <b>Important:</b> since April 2024, NPCI blocks link/button (&ldquo;intent&rdquo;) payments to <b>personal</b> UPI IDs (savings-account IDs like <code>you@axl</code>, <code>you@okaxis</code>) &mdash; the customer&rsquo;s app opens but greys out pay with &ldquo;available for merchant payments&rdquo;. The payment screen therefore also offers QR scan and copy-UPI-ID manual payment, which always work.</p>
+        <p class="muted" style="margin-bottom:14px">For the one-tap auto-filled button to always work, use a <b>merchant/business UPI ID</b>: create a free business account in the <b>PhonePe Business</b>, <b>Google Pay for Business</b> or <b>Paytm for Business</b> app (KYC with PAN/Aadhaar + bank account), or ask Axis Bank for merchant UPI on a current account. Then paste that merchant UPI ID below &mdash; no other change needed.</p>
         <div class="frow2">
           <div class="field"><label for="st-upiId">Your UPI ID (VPA) *</label><input id="st-upiId" placeholder="yourname@okhdfcbank" autocomplete="off"></div>
           <div class="field"><label for="st-upiName">Name shown in UPI apps</label><input id="st-upiName" placeholder="AURA TULA"></div>
